@@ -41,6 +41,8 @@ jobs:
           node tests/results.test.mjs
           node --check extension/result-archive.mjs
           node tests/result-archive.test.mjs
+          node --check extension/race-index.mjs
+          node tests/race-index.test.mjs
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
