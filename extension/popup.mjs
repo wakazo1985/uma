@@ -1,3 +1,4 @@
+import {auditDataset} from "./data-quality.mjs";
 import {raceStorage} from "./race-storage.mjs";
 import {raceOverview} from "./race-index.mjs";
 import {searchText,isOfficial,captureScheduleDocument,saveSchedule} from "./source.mjs";
@@ -50,3 +51,5 @@ $("backupRestore").addEventListener("click",()=>run(async()=>{
 }));
 
 $("largeBackup").addEventListener("click",()=>run(async()=>{await chrome.tabs.create({url:chrome.runtime.getURL("backup.html")})}));
+
+$("qualityAudit").addEventListener("click",()=>run(async()=>{const report=auditDataset(await raceStorage.get(null));$("status").textContent="品質検査：対象 "+report.counts.races+"件／異常 "+report.counts.blocked+"件／欠損 "+report.counts.incomplete+"件／完全性未検証 "+report.counts.candidateUnverified+"件";$("output").textContent=JSON.stringify(report,null,2)}));
