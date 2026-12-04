@@ -18,7 +18,8 @@
     "https://www.jra.go.jp/*",
     "https://jra.go.jp/*",
     "https://www.jra.jp/*",
-    "https://jra.jp/*"
+    "https://jra.jp/*",
+    "https://www.jma.go.jp/*"
   ],
   "background": {
     "service_worker": "background.mjs",
