@@ -22,15 +22,37 @@ try{
  const popup=await ctx.newPage();await popup.goto('chrome-extension://'+id+'/popup.html');
  const started=await popup.evaluate(async url=>{const [t]=await chrome.tabs.query({url});return chrome.runtime.sendMessage({type:'odds-start',tabId:t.id,url,interval:1,duration:30})},url);
  assert(started.ok,started.error);assert.equal(started.value.count,1);
- // Real alarm, accelerated only in this unpacked test.
- await worker.evaluate(async()=>{await chrome.alarms.create("uma-odds-refresh",{when:Date.now()+1000})});
- await popup.waitForFunction(async()=>{const s=(await chrome.runtime.sendMessage({type:'odds-status'})).value;return s?.count===2},{},{timeout:50000});
- const evidence=await popup.evaluate(async firstKey=>{const s=(await chrome.runtime.sendMessage({type:'odds-status'})).value;const all=await chrome.storage.local.get(null);const selected=await chrome.storage.local.get([firstKey,s.lastKey]);return {state:s,keys:Object.keys(all),odds:Object.values(all).filter(x=>x.singles?.length).map(x=>x.singles[0].winOdds),selected:Object.values(selected).map(x=>({id:x.captureId,odds:x.singles[0].winOdds,observedAt:x.observedAt}))}},started.value.lastKey);
+ // Verify production scheduling rather than replacing it with a one-shot test alarm.
+ const alarm=await worker.evaluate(()=>chrome.alarms.get("uma-odds-refresh"));
+ assert.equal(alarm.periodInMinutes,1);
+ assert(alarm.scheduledTime>Date.now(),"Alarm must be scheduled for a future time");
+ // Close the popup. The real recurring alarm must reload the tab without it.
+ const loaded=tab.waitForEvent("load",{timeout:110000});
+ await popup.close();
+ await loaded;
+ const monitor=await ctx.newPage();
+ await monitor.goto('chrome-extension://'+id+'/popup.html');
+ // Await each actual status response in Node. Playwright 1.58.2's
+ // waitForFunction predicate checks a Promise before resolving it.
+ const deadline=Date.now()+20000;
+ let current;
+ while(Date.now()<deadline){
+  const response=await monitor.evaluate(()=>chrome.runtime.sendMessage({type:'odds-status'}));
+  assert(response.ok,response.error);
+  current=response.value;
+  if(current?.count===2)break;
+  if(!current?.active)throw Error("Update stopped: "+JSON.stringify(current));
+  await new Promise(resolve=>setTimeout(resolve,200));
+ }
+ assert.equal(current?.count,2,"Timed out waiting for two persisted observations: "+JSON.stringify(current));
+ const evidence=await monitor.evaluate(async firstKey=>{const s=(await chrome.runtime.sendMessage({type:'odds-status'})).value;const all=await chrome.storage.local.get(null);const selected=await chrome.storage.local.get([firstKey,s.lastKey]);return {state:s,keys:Object.keys(all),odds:Object.values(all).filter(x=>x.singles?.length).map(x=>x.singles[0].winOdds),selected:Object.values(selected).map(x=>({id:x.captureId,odds:x.singles[0].winOdds,observedAt:x.observedAt}))}},started.value.lastKey);
  console.log('REFRESH EVIDENCE',JSON.stringify({requests,...evidence}));
  assert.notEqual(started.value.lastKey,evidence.state.lastKey);
  assert.equal(evidence.selected.length,2);
+ assert.notEqual(started.value.documentId,evidence.state.documentId);
+ assert(Date.parse(evidence.state.lastObserved)>Date.parse(started.value.lastObserved));
  const odds=evidence.odds;
  assert.deepEqual(odds.sort(),[3.2,4.2]);assert.equal(requests,2);
- const stop=await popup.evaluate(()=>chrome.runtime.sendMessage({type:'odds-stop'}));assert(stop.ok);assert.equal(stop.value.active,false);
- console.log("Chromium: real alarm, tab reload, changed odds, storage and stop verified on synthetic page");
+ const stop=await monitor.evaluate(()=>chrome.runtime.sendMessage({type:'odds-stop'}));assert(stop.ok);assert.equal(stop.value.active,false);
+ console.log("Chromium: real recurring one-minute alarm with popup closed, tab reload, changed odds, storage and stop verified on synthetic page");
 }finally{if(ctx)await ctx.close();await rm(root,{recursive:true,force:true})}
