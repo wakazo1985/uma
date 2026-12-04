@@ -48,3 +48,10 @@ Lo & Bacon-Shone (1992), A comparison between two models for predicting ordering
 観測可能なラップ・走破タイム・距離・馬場・馬体重等を分析候補とする。酸素摂取量・個別の疲労・走行軌跡など未取得項目を実測値として生成しない。論文の再現・効果の検証は工程04。
 ### 判定
 研究資料の追加調査完了。競馬データ利用条件、競馬実ファイル取得・照合、依存の実動作は未完了。工程01を完了扱いにしない。
+
+## 追加検査：公開競馬データ候補（2026-12-04）
+- https://huggingface.co/datasets/KBlueLeaf/jp-racing-horse : Apache-2.0表示、README説明なし。run 47249181300 / job 144760176089 success。revision 7bad21b3be3eba550f262abcf4e682a94cb85d4d の all_races_1990-2025.db をHTTP 206で先頭100バイト取得しSQLiteヘッダー、ページサイズ4096を確認。行データ・上流データの権利は未確認。
+- https://doi.org/10.5281/zenodo.24487902 : run 47249181300 / job 144760175881 success。Zenodo APIの公開元メタデータでCC BY 4.0、ZIPサイズ33831131バイトを確認。対象は2002〜2025年の重賞のみ。全JRA競走を網羅しない。
+- .github/workflows/stage01-archive.yml / run 47249298790: ZIP取得、公開元チェックサム照合、CSV件数・列検査を登録。記録時点で実行中。
+- JRA照合用原典: https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde1005202505081220251130%2F86 （2025年11月30日ジャパンカップの確定結果）。公開ページの内容を閲覧確認したが、候補CSVとのレコード単位照合は未完了。
+- 公開元ライセンス表記と上流権利確認は区別する。最新出馬表、馬の状態、オッズの継続取得方式は未確定。自動収集は有効化しない。工程01未完了。
