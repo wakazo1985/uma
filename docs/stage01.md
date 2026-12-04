@@ -59,3 +59,6 @@ Lo & Bacon-Shone (1992), A comparison between two models for predicting ordering
 ### ZIP実取得結果
 run 47249298790 / job 144760589997: success。33,831,131バイト、公開元チェックサム一致、SHA256 4b9a86395e9d587c834c3130cecd8b7863515ddf811a47e968caa462112f55c2。実CSVを全行読取：races 3,216、race_entries 33,409、horses 8,209、pedigree 8,202、pedigree_tree 504,074。研究用の過去重賞データに限定。第三者データは公開リポジトリに保存していない。
 公式結果との比較 workflow: .github/workflows/stage01-compare.yml / run 47249466393。記録時点では実行中。最新情報の取得方式・上流の権利の確認は残件。工程01未完了。
+
+### 公式照合失敗の原因と修正
+run 47249466393 と 47249702748 は不合格。後者の実ログで2025年140レース、日付列は年なしの M/D 形式、年は year 列に分離されていることを確認。旧コードの年を含む日付検索が原因。race_name の略称にも対応する修正 da7a81bd9915c88eeb7333fd19d11ee636be210e を登録。JRA公式 2025年ジャパンカップ https://jra.jp/datafile/seiseki/g1/jc/result/jc2025.html で照合基準を再確認。東京・2400m・上位3着の照合条件は維持。再検査の合格は未確認。利用条件・最新情報取得は未解決。
