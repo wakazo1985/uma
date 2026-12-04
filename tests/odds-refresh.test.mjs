@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import {createUpdater,ALARM,eligibleUrl} from "../extension/odds-refresh.mjs";
+const url="https://www.jra.go.jp/JRADB/accessO.html?CNAME=test";
+let now=Date.parse("2026-12-05T12:00:00+09:00"),price="3.2",tab={id:1,url,status:"complete"},reloaded=0,alarms=new Map(),race=11;
+const store=()=>{const v={};return {v,get:async k=>({[k]:v[k]}),set:async x=>Object.assign(v,x)}};
+const local=store(),session=store(),row=(cells,header=false)=>({cells,header,spans:cells.map(()=>[1,1])});
+const api={storage:{local,session},tabs:{get:async()=>tab,reload:async()=>{reloaded++}},alarms:{clear:async k=>alarms.delete(k),create:async(k,v)=>alarms.set(k,v)},scripting:{executeScript:async()=>[{result:{url,observedAt:new Date(now).toISOString(),heading:"単勝・複勝オッズ 2026年12月5日 5回中山1日 "+race+"レース",tables:[{rows:[row(["馬番","単勝","複勝"],true),row(["1",price,"1.1-1.3"])]}]}}]}};
+const u=createUpdater(api,()=>now),params={tabId:1,url,interval:3,duration:30};
+assert(!eligibleUrl(url.split("?")[0]));assert(!eligibleUrl("https://example.com/JRADB/accessO.html?CNAME=test"));
+await assert.rejects(()=>u.start({...params,interval:0}));
+assert.equal((await u.start(params)).count,1);assert.equal(alarms.get(ALARM).periodInMinutes,3);
+now+=180000;price="4.2";await u.tick();assert.equal(reloaded,1);assert.equal((await u.status()).pending,true);
+await u.updated(1,{status:"complete"},tab);assert.equal((await u.status()).count,2);
+assert.deepEqual(Object.values(local.v).map(r=>r.singles[0].winOdds),[3.2,4.2]);
+now+=180000;await u.tick();race=12;await u.updated(1,{status:"complete"},tab);assert.equal((await u.status()).active,false);assert.equal(alarms.size,0);assert.equal(Object.keys(local.v).length,2);
+race=11;await u.start(params);now+=31*60000;await u.tick();assert.equal((await u.status()).reason,"設定時間終了");
+await u.start(params);await u.removed(1);assert.equal((await u.status()).active,false);
+console.log("Automatic odds refresh state, time series, identity change and shutdown checks passed");
