@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {createUpdater,ALARM,eligibleUrl} from "../extension/odds-refresh.mjs";
+import {createUpdater,ALARM,eligibleUrl,equalStoredValue} from "../extension/odds-refresh.mjs";
 const url="https://www.jra.go.jp/JRADB/accessO.html?CNAME=test";
 let now=Date.parse("2026-12-05T12:00:00+09:00"),price="3.2",tab={id:1,url,status:"complete"},reloaded=0,alarms=new Map(),race=11,doc=1;
 const store=()=>{const v={};return {v,get:async k=>({[k]:v[k]}),set:async x=>Object.assign(v,x)}};
@@ -32,3 +32,18 @@ assert.equal((await u.status()).count,2);
 assert.match((await u.status()).reason,/保存データの読み戻し不一致/);
 local.set=priorSet;
 console.log("Same-timestamp history and failed storage readback regression passed");
+
+const reorder=v=>Array.isArray(v)?v.map(reorder):v!==null&&typeof v==="object"?Object.fromEntries(Object.entries(v).reverse().map(([k,x])=>[k,reorder(x)])):v;
+const example={a:1,b:[{x:2,y:null}],c:false};
+assert(equalStoredValue(example,reorder(example)));
+assert(!equalStoredValue(example,{...example,b:[{x:3,y:null}]}));
+assert(!equalStoredValue(example,{...example,extra:1}));
+assert(!equalStoredValue([1,2],[2,1]));
+assert(!equalStoredValue(null,{}));
+assert(!equalStoredValue(undefined,example));
+local.set=async values=>{Object.assign(local.v,reorder(values))};
+const reordered=await u.start(params);
+assert.equal(reordered.count,1);
+assert.equal(local.v[reordered.lastKey].captureId.length,36);
+await u.stop("test");
+console.log("Reordered Chrome storage properties accepted; changed values and missing keys rejected");
