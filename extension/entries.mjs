@@ -72,7 +72,7 @@ export function parseEntries(snapshot){
 }
 export async function saveEntries(snapshot,storage){
   const record=parseEntries(snapshot);
-  const key=["entries",record.date,record.venue,record.race,record.observedAt].join(":");
+  const key=["entries",record.date,record.venue,record.race,record.observedAt,crypto.randomUUID()].join(":");
   await storage.set({[key]:record});
   return {key,record};
 }
