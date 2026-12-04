@@ -13,3 +13,13 @@ const e=horseFeatures({number:1,previous:[raw,raw,"未対応"]},{date,observedAt
 assert.equal(e.features.previousCount,1);assert.equal(e.features.duplicateDateCount,1);assert.equal(e.features.unparsedCount,1);assert.equal(e.features.matchedCourseCount,1);assert.equal(e.features.daysSincePrevious,28);
 assert.equal(horseFeatures({number:2,previous:[]},{date,observedAt:obs}).features.meanFinishPercentile,null);
 console.log("Past performance: JRA-format fields, temporal guards, missing values, matched distance and speed checks passed");
+
+for(const rating of ["74","104","74   "]) {
+ const row=parsePastRace(raw.replace("良 476","良 "+rating+" 476"),date,obs);
+ assert.equal(row.bodyWeight,476);
+ assert.equal(row.last3f,34.8);
+}
+const absent=parsePastRace(raw.replace("476 kg",""),date,obs);
+assert.equal(absent.bodyWeight,null);
+assert.equal(absent.last3f,34.8);
+console.log("Rating separator regression and genuinely absent body weight passed");
