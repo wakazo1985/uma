@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {FEATURES,trainModel,evaluateModel,splitChronological,lossGradient,trainingExamples} from "../extension/ability-learning.mjs";
+const rows=Array.from({length:50},(_,i)=>({id:String(i),date:"2026-10-"+String(1+Math.floor(i/5)).padStart(2,"0"),cutoff:i*1000,labelAt:i*1000+100,horses:[1,2,3,4].map(h=>({horse:h,x:FEATURES.map((_,j)=>j===0?h:null)})),top3:[4,3,2]}));
+const s=splitChronological(rows);assert.equal(s.train.length,40);assert.equal(s.test.length,10);assert(s.train.every(r=>r.date<s.testStart));
+const m=trainModel(s.train);assert(m.beta[0]>0);assert(m.finalLoss<m.initialLoss);
+const ev=evaluateModel(s.test,m);assert(ev.top3Nll<ev.uniformTop3Nll);assert(Number.isFinite(ev.winnerBrier));
+const x=[{horses:[{horse:1,x:[1]},{horse:2,x:[2]},{horse:3,x:[3]}],top3:[3,2,1]}],b=[.2],eps=1e-6;
+const numeric=(lossGradient(x,[b[0]+eps]).loss-lossGradient(x,[b[0]-eps]).loss)/(2*eps);
+assert(Math.abs(lossGradient(x,b).gradient[0]-numeric)<1e-7);
+const delayed=rows.map(r=>r.id==="0"?{...r,labelAt:1e9}:r);assert.equal(splitChronological(delayed).purged,1);
+assert.throws(()=>splitChronological(rows.slice(0,10)));
+assert.equal(trainingExamples({}).rows.length,0);
+console.log("Covariate PL: numerical gradient, chronological holdout, delayed-label purge, loss reduction and missing features passed; synthetic data");
