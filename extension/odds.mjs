@@ -49,6 +49,6 @@ export function parseOdds(s){
  return {source:s.url,observedAt:s.observedAt,date,venue:m[4],race:+m[5],singles,triples,status:"observed_partial",complete:false,oddsTiming:"observed_page_not_guaranteed_live"};
 }
 export async function saveOdds(s,storage){
- const record=parseOdds(s),key=["odds",record.date,record.venue,record.race,record.observedAt].join(":");
+ const record=parseOdds(s),key=["odds",record.date,record.venue,record.race,record.observedAt,crypto.randomUUID()].join(":");
  await storage.set({[key]:record});return {key,record};
 }
