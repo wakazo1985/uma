@@ -38,15 +38,16 @@ jobs:
           print('JAPAN CUP CANDIDATES:',[(r['race_id'],r['year'],r['date'],r['race_name'],r['distance']) for r in races if 'ジャパンカップ' in r['race_name'] or 'japan cup' in r['race_name'].casefold() or 'japancup' in r['race_name'].casefold() or 'JC'==r['race_name']][-30:])
           def norm(v):
               return re.sub(r'[^\w]','',unicodedata.normalize('NFKC',str(v or '')).lower())
-          def date_match(s):
-              nums=re.findall(r'\d+',str(s))
-              return len(nums)>=3 and [int(x) for x in nums[:3]]==[2025,11,30] or ''.join(nums)=='20251130'
-          candidates=[r for r in races if date_match(r['date']) and ('ジャパンカップ' in norm(r['race_name']) or 'japancup' in norm(r['race_name']))]
-          if len(candidates)!=1:
-              print('Same-day race names:',[r['race_name'] for r in races if date_match(r['date'])])
-              raise AssertionError('Official reference race could not be uniquely located')
+          def date_match(r):
+              nums=re.findall(r'\d+',str(r['date']))
+              return str(r['year'])=='2025' and ([int(x) for x in nums]==[11,30] or [int(x) for x in nums]==[2025,11,30])
+          same_day=[r for r in races if date_match(r)]
+          print('Same-day candidates:',[(r['race_id'],r['race_name'],r['track'],r['distance']) for r in same_day])
+          candidates=[r for r in same_day if norm(r['race_name']) in {'ジャパンカップ','ジャパンc','japancup','jc'} or str(r['race_id'])=='202505050812']
+          assert len(candidates)==1, 'Official reference race not uniquely located'
           race=candidates[0]
           assert int(float(race['distance']))==2400
+          assert norm(race['track']) in {'東京','tokyo'}
           rows_for_race=[e for e in entries if e['race_id']==race['race_id']]
           expected=[(1,{'カランダガン','karandagan'}),(2,{'マスカレードボール','masqueradeball'}),(3,{'ダノンデサイル','danondecile','danondesile'})]
           for pos,names in expected:
