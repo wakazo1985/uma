@@ -24,6 +24,30 @@ export function captureEntriesDocument(){
   const h1=document.querySelector("h1");
   return {url:location.href,observedAt:new Date().toISOString(),heading:h1?withAlt(h1):document.title,tables};
 }
+// Interpret only the horse's own information cell, never previous race cells.
+// Published forms: 11.9(6番人気) 518kg(初出走), 179.8(11番人気) 418kg(-2).
+export function parseCurrentHorseFields(horse,horseInfo){
+  const name=norm(horse), info=norm(horseInfo);
+  const empty={currentWeight:null,weightChange:null,weightNote:null,winOdds:null,popularity:null};
+  if(!name||!info.startsWith(name))return empty;
+  let rest=info.slice(name.length).trim();
+  const odds=rest.match(/^(\d+(?:\.\d+)?)\s*\(\s*(\d{1,2})番人気\s*\)/);
+  if(odds){
+    const price=Number(odds[1]),rank=Number(odds[2]);
+    if(Number.isFinite(price)&&price>=1&&rank>=1&&rank<=18){empty.winOdds=price;empty.popularity=rank;}
+    rest=rest.slice(odds[0].length).trim();
+  }else{
+    // Missing odds must not prevent extraction of a published current weight.
+    rest=rest.replace(/^(?:未発売|発売前|未発表|取消|除外|[-–—ー]+)\s*/,"");
+  }
+  const body=rest.match(/^(\d{3})\s*kg\s*(?:\(\s*([+-]?\d{1,3}|初出走|前計不|計量不能)\s*\))?/i);
+  if(body&&+body[1]>=200&&+body[1]<=800){
+    empty.currentWeight=+body[1];
+    if(body[2]&&/^[+-]?\d+$/.test(body[2]))empty.weightChange=Number(body[2]);
+    else if(body[2])empty.weightNote=body[2];
+  }
+  return empty;
+}
 export function parseEntries(snapshot){
   const url=new URL(snapshot.url);
   if(url.protocol!=="https:"||!["www.jra.go.jp","jra.go.jp","www.jra.jp","jra.jp"].includes(url.hostname)||url.port||url.username||url.password||url.pathname!=="/JRADB/accessD.html")throw Error("公式出馬表ではありません");
@@ -39,11 +63,12 @@ export function parseEntries(snapshot){
     if(!f||!/^\d{1,2}$/.test(n)||+n<1||+n>18||!horse||seen.has(+n))throw Error("枠番・馬番・馬名を特定できません");
     seen.add(+n);
     const age=info.match(/(牡|牝|せん|セン)(\d{1,2})\s*\//),weight=info.match(/(\d{2}(?:\.\d+)?)\s*kg/i);
-    entries.push({frame:+f[1],number:+n,horse,jockey:jockey||null,sex:age?.[1]||null,age:age?+age[2]:null,assignedWeight:weight?+weight[1]:null,withdrawn:/取消|除外/.test(hinfo),currentWeight:null,winOdds:null,previous:(r.previous||[]).map(norm).filter(Boolean)});
+    const current=parseCurrentHorseFields(horse,hinfo);
+    entries.push({frame:+f[1],number:+n,horse,jockey:jockey||null,sex:age?.[1]||null,age:age?+age[2]:null,assignedWeight:weight?+weight[1]:null,withdrawn:/取消|除外/.test(hinfo),...current,previous:(r.previous||[]).map(norm).filter(Boolean)});
   }
   entries.sort((a,b)=>a.number-b.number);
   if(entries.some((e,i)=>e.number!==i+1))throw Error("馬番欠損");
-  return {source:snapshot.url,observedAt:snapshot.observedAt,date,venue:m[4],race:+m[5],entries,status:"observed_card",missing:["currentWeight","winOdds"]};
+  return {source:snapshot.url,observedAt:snapshot.observedAt,date,venue:m[4],race:+m[5],entries,status:"observed_card",missing:["currentWeight","winOdds"].filter(k=>entries.some(e=>!e.withdrawn&&e[k]===null)),oddsTiming:"observed_page_not_guaranteed_live"};
 }
 export async function saveEntries(snapshot,storage){
   const record=parseEntries(snapshot);
