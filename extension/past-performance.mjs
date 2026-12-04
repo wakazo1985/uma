@@ -1,3 +1,4 @@
+import {buildRaceIndex,predictionInputs} from "./race-index.mjs";
 // JRA public race-card field definitions: https://www.jra.go.jp/JRADB/mikata/index.html
 export const FEATURE_VERSION="past-performance-v1";
 const norm=s=>String(s??"").normalize("NFKC").replace(/\s+/g," ").trim();
@@ -38,4 +39,13 @@ export function horseFeatures(entry,record){
  const latest=unique[0],days=latest?(Date.parse(record.date)-Date.parse(latest.date))/86400000:null;
  const f={previousCount:unique.length,unparsedCount:parsed.filter(r=>r.status!=="empty"&&r.status!=="parsed").length,duplicateDateCount:valid.length-unique.length,daysSincePrevious:days,meanFinishPercentile:mean(unique.map(percentile).filter(x=>x!==null)),previousWinRate:mean(unique.map(r=>Number(r.rank===1))),previousTop3Rate:mean(unique.map(r=>Number(r.rank<=3))),matchedCourseCount:matched.length,matchedMeanFinishPercentile:mean(matched.map(percentile).filter(x=>x!==null)),matchedMeanSpeed:mean(matched.map(r=>r.distance/r.seconds)),matchedMeanLast3f:mean(matched.map(r=>r.last3f).filter(x=>x!==null)),sameVenueCount:unique.filter(r=>r.venue===record.venue).length,age:entry.age??null,bodyWeight:entry.currentWeight??null,weightChange:entry.weightChange??null,assignedWeight:entry.assignedWeight??null};
  return {horse:entry.number,features:f,history:unique};
+}
+
+export function featureOverview(data,asOf=new Date().toISOString()){
+ const idx=buildRaceIndex(data);
+ return {version:FEATURE_VERSION,asOf,issues:idx.issues,races:idx.races.map(r=>{
+  const p=predictionInputs(r,asOf),record=p.entries?.record;
+  if(!record)return {id:r.id,status:"unavailable",reason:p.reason};
+  return {id:r.id,status:"research_features",cutoff:p.cutoff,sourceKey:p.entries.key,course:record.course??null,horses:record.entries.filter(e=>!e.withdrawn).map(e=>({horse:e.number,features:horseFeatures(e,record).features}))};
+ })};
 }
