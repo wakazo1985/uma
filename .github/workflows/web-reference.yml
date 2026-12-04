@@ -26,7 +26,10 @@ jobs:
           node --check extension/popup.mjs
           node --check extension/source.mjs
       - name: Run parser and date tests
-        run: node tests/source.test.mjs
+        run: |
+          node tests/source.test.mjs
+          node --check extension/entries.mjs
+          node tests/entries.test.mjs
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
