@@ -55,6 +55,8 @@ jobs:
           node tests/race-mechanics.test.mjs
           node --check extension/going-features.mjs
           node tests/going-features.test.mjs
+          node --check extension/track-conditions.mjs
+          node tests/track-conditions.test.mjs
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
