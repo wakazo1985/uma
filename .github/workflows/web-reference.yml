@@ -54,3 +54,4 @@ jobs:
         run: |
           node tests/browser-reference.mjs
           node tests/browser-odds-refresh.mjs
+          node tests/browser-result-archive.mjs
