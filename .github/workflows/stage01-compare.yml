@@ -49,12 +49,28 @@ jobs:
           print('Verified candidate identity:',race['race_id'],race['date'],race['track'],race['distance'])
           assert int(float(race['distance']))==2400
           assert norm(race['track']) in {'東京','tokyo'}
-          rows_for_race=[e for e in entries if e['race_id']==race['race_id']]
+          def key(value):
+              return unicodedata.normalize('NFKC',str(value or '')).strip()
+          rows_for_race=[r for r in entries if key(r['race_id'])==key(race['race_id'])]
+          print('JOIN COUNT:',len(rows_for_race),'EXPECTED RUNNERS:',repr(race['num_runners']))
+          print('ENTRY ID EXAMPLES:',[repr(r['race_id']) for r in entries[:5]])
+          print('RELATED ENTRY IDS:',list(dict.fromkeys(repr(r['race_id']) for r in entries if '2025' in str(r['race_id']) and ('ジャパン' in str(r['race_id']) or 'Japan' in str(r['race_id']))) )[:20])
+          print('RAW POSITIONS AND NAMES:',[(repr(r['position']),repr(r['horse_name'])) for r in rows_for_race])
+          def position(value):
+              m=re.fullmatch(r'([1-9][0-9]*)(?:\.0+)?(?:\s*着)?',key(value))
+              return int(m.group(1)) if m else None
+          assert [position(x) for x in ['1','１','1.0','1着',' 1.00 ','取消','中止','1.5']]==[1,1,1,1,1,None,None,None]
+          assert rows_for_race, 'No matching entry race IDs'
           expected=[(1,{'カランダガン','karandagan'}),(2,{'マスカレードボール','masqueradeball'}),(3,{'ダノンデサイル','danondecile','danondesile'})]
+          problems=[]
           for pos,names in expected:
-              found=[e for e in rows_for_race if norm(e['position'])==str(pos)]
-              assert len(found)==1, ('position missing or duplicate',pos)
-              assert norm(found[0]['horse_name']) in names, ('horse mismatch',pos,found[0]['horse_name'])
+              found=[r for r in rows_for_race if position(r['position'])==pos]
+              print('POSITION CHECK:',pos,len(found),[repr(r['horse_name']) for r in found])
+              if len(found)!=1:
+                  problems.append(('missing or duplicate',pos,len(found)))
+              elif norm(found[0]['horse_name']) not in names:
+                  problems.append(('horse mismatch',pos,found[0]['horse_name']))
+          assert not problems, problems
           print('Official reference: https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde1005202505081220251130%2F86')
           print('Matched one race: date, distance and first three horse names in finish order; total entry rows:',len(rows_for_race))
           print('No claim of validation of all races or latest data rights.')
