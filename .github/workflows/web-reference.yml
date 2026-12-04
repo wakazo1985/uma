@@ -37,6 +37,8 @@ jobs:
           node --check extension/background.mjs
           node --check extension/odds-refresh.mjs
           node tests/odds-refresh.test.mjs
+          node --check extension/results.mjs
+          node tests/results.test.mjs
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
