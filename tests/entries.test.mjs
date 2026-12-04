@@ -29,3 +29,6 @@ assert.equal(published.entries[0].winOdds,11.9);
 assert.deepEqual(published.missing,[]);
 assert.equal(published.oddsTiming,"observed_page_not_guaranteed_live");
 console.log("Current horse weight and published odds tests passed");
+
+assert.deepEqual(parseEntries({...sample,courseText:"コース：1,600メートル（芝・右 外）"}).course,{distance:1600,surface:"芝",direction:"右"});
+assert.equal(result.course,null);
