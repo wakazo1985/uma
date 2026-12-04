@@ -96,6 +96,25 @@ jobs:
           assert total['races']>0 and total['unique_top3']>0
           assert years['2025']['unique_top3']>0, 'No valid 2025 results'
           assert central_years['2025']['unique_top3']>0, 'No valid 2025 central-ID results'
+          # Independent official reference: 2025-03-22 Hanshin 11R.
+          # https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde1009202501071120250322%2FC0
+          record=con.execute('select rid,date,name,distance,horses from race where cast(rid as text)=?',('202509010711',)).fetchall()
+          assert len(record)==1, 'Reference race ID not unique'
+          rid,dt,name,distance,raw=record[0]
+          horses,shape=decode_rows(raw)
+          print('REFERENCE RACE',rid,dt,name,distance,'entries',len(horses),flush=True)
+          assert int(distance)==2000 and len(horses)==9
+          expected={1:'2022103995',2:'2022101827',3:'2022104765'}
+          for rank,hid in expected.items():
+              matches=[str(h[0]).strip() for h in horses if positive_int(h[1])==rank]
+              print('REFERENCE RANK',rank,matches,flush=True)
+              assert matches==[hid],('official horse identity mismatch',rank,matches,hid)
+          print('Official reference sample matched: distance, field size, three ranked horse IDs.',flush=True)
+          official={'2019':3452,'2020':3456,'2021':3456,'2022':3456,'2023':3456,'2024':3454,'2025':3455}
+          for y,n in official.items():
+              s=central_years[y]
+              print('OFFICIAL ANNUAL COVERAGE',y,'official',n,'candidate',s['races'],'decoded',s['decoded_races'],'decoded percent',round(s['decoded_races']/n*100,2),flush=True)
+          print('Coverage below 100% is not a full-history pass. Annual source: https://www.jra.go.jp/company/about/outline/growth/kyoso/',flush=True)
           print('Audit executed; not proof of completeness, upstream rights, official result agreement or live data availability.')
           PY
       - name: Remove temporary data
