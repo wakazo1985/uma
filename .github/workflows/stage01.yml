@@ -1,0 +1,23 @@
+name: Stage 01 connectivity
+on:
+  push:
+    paths:
+      - '.github/workflows/stage01.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  connectivity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check public reference connectivity (not data permission)
+        shell: bash
+        run: |
+          set -eu
+          for url in 'https://www.jra.go.jp/' 'https://own.jra.jp/use/index.html' 'https://developer.chrome.com/docs/extensions/develop/concepts/declare-permissions'; do
+            printf '%s\n' "$url"
+            curl --fail --silent --show-error --location --max-time 20 --output /dev/null --write-out 'HTTP %{http_code}\n' "$url"
+          done
+      - name: Report scope
+        run: echo 'HTTP reachability only. No race data collected. Browser extension and data permissions remain unverified.'
