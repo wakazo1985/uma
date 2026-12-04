@@ -43,9 +43,10 @@ jobs:
               return str(r['year'])=='2025' and ([int(x) for x in nums]==[11,30] or [int(x) for x in nums]==[2025,11,30])
           same_day=[r for r in races if date_match(r)]
           print('Same-day candidates:',[(r['race_id'],r['race_name'],r['track'],r['distance']) for r in same_day])
-          candidates=[r for r in same_day if norm(r['race_name']) in {'ジャパンカップ','ジャパンc','japancup','jc'} or str(r['race_id'])=='202505050812']
+          candidates=[r for r in same_day if norm(r['race_id'])==norm('2025_東京_GⅠジャパンC') and norm(r['race_name'])==norm('GⅠジャパンC')]
           assert len(candidates)==1, 'Official reference race not uniquely located'
           race=candidates[0]
+          print('Verified candidate identity:',race['race_id'],race['date'],race['track'],race['distance'])
           assert int(float(race['distance']))==2400
           assert norm(race['track']) in {'東京','tokyo'}
           rows_for_race=[e for e in entries if e['race_id']==race['race_id']]
