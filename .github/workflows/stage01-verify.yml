@@ -1,0 +1,37 @@
+name: Stage 01 evidence
+on:
+  push:
+    paths: ['.github/workflows/stage01-verify.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  npm-metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify exact versions and license metadata
+        run: |
+          set -eu
+          npm view @tensorflow/tfjs@4.22.0 version license dist.integrity --json
+          npm view dexie@4.4.7 version license dist.integrity --json
+          test "$(npm view @tensorflow/tfjs@4.22.0 license)" = Apache-2.0
+          test "$(npm view dexie@4.4.7 license)" = Apache-2.0
+  open-weather-data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Single public JMA weather JSON request
+        run: |
+          set -eu
+          curl --fail --silent --show-error --location --max-time 25 'https://www.jma.go.jp/bosai/forecast/data/forecast/400000.json' -o /tmp/jma.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data=json.loads(Path('/tmp/jma.json').read_text())
+          assert isinstance(data,list) and data
+          assert data[0]['reportDatetime'] and data[0]['timeSeries']
+          print('JMA JSON schema sample OK:', data[0]['reportDatetime'])
+          PY
+      - name: Scope
+        run: echo 'Single weather JSON sample only. Not race data or browser integration. No third-party data committed.'
