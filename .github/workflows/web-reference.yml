@@ -60,6 +60,10 @@ jobs:
           node tests/track-conditions.test.mjs
           node --check extension/weather-observations.mjs
           node tests/weather-observations.test.mjs
+          node --check extension/ability-learning.mjs
+          node --check extension/learning.mjs
+          node --check extension/learning-worker.mjs
+          node tests/ability-learning.test.mjs
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
