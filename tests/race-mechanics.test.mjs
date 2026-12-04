@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {raceMechanics,mechanicsFeatures} from "../extension/race-mechanics.mjs";
+const near=(a,b)=>assert(Math.abs(a-b)<1e-10,a+" != "+b);
+const r={distance:1600,seconds:100,last3f:36,bodyWeight:500,assignedWeight:55,surface:"芝"};
+const m=raceMechanics(r);
+near(m.averageSpeedMps,16);near(m.preFinal600SpeedMps,1000/64);near(m.final600SpeedMps,600/36);near(m.closingSpeedRatio,(600/36)/(1000/64));near(m.carriedMassRatio,.11);
+assert.equal(raceMechanics({...r,last3f:null}).closingSpeedRatio,null);
+assert.equal(raceMechanics({...r,last3f:36,seconds:35}).closingSpeedRatio,null);
+assert.equal(raceMechanics({...r,bodyWeight:0}).carriedMassRatio,null);
+assert.equal(raceMechanics({...r,seconds:0}).averageSpeedMps,null);
+const f=mechanicsFeatures({currentWeight:510,assignedWeight:56},[r,{...r,surface:"ダ"},{...r,distance:1800}],{surface:"芝",distance:1600});
+assert.equal(f.matchedRaceCount,1);assert.equal(f.splitSampleCount,1);near(f.currentCarriedMassRatio,56/510);near(f.bodyMassChangeRatio,.02);near(f.carriedMassRatioChange,56/510-.11);
+const empty=mechanicsFeatures({},[],null);assert.equal(empty.matchedMeanSpeedMps,null);assert.equal(empty.currentCarriedMassRatio,null);assert.equal(empty.bodyMassChangeRatio,null);
+console.log("Observable mechanics: analytical speed, 600m splits, carried load, course matching and missing inputs passed");
