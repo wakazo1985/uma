@@ -1,3 +1,4 @@
+import {parseCourse} from "./past-performance.mjs";
 // JRA race card parser. Missing current weight and odds remain null.
 const norm=s=>String(s??"").normalize("NFKC").replace(/\s+/g," ").trim();
 const venues="札幌|函館|福島|新潟|東京|中山|中京|京都|阪神|小倉";
@@ -22,7 +23,9 @@ export function captureEntriesDocument(){
     tables.push(rows);
   }
   const h1=document.querySelector("h1");
-  return {url:location.href,observedAt:new Date().toISOString(),heading:h1?withAlt(h1):document.title,tables};
+  const courseTexts=[...new Set((document.body.innerText||"").normalize("NFKC").match(/コース\s*:\s*[\d,]+\s*メートル\s*\([^)]*\)/g)||[])];
+  const courseText=courseTexts.length===1?courseTexts[0]:null;
+  return {url:location.href,observedAt:new Date().toISOString(),heading:h1?withAlt(h1):document.title,tables,courseText};
 }
 // Interpret only the horse's own information cell, never previous race cells.
 // Published forms: 11.9(6番人気) 518kg(初出走), 179.8(11番人気) 418kg(-2).
@@ -68,7 +71,7 @@ export function parseEntries(snapshot){
   }
   entries.sort((a,b)=>a.number-b.number);
   if(entries.some((e,i)=>e.number!==i+1))throw Error("馬番欠損");
-  return {source:snapshot.url,observedAt:snapshot.observedAt,date,venue:m[4],race:+m[5],entries,status:"observed_card",missing:["currentWeight","winOdds"].filter(k=>entries.some(e=>!e.withdrawn&&e[k]===null)),oddsTiming:"observed_page_not_guaranteed_live"};
+  return {source:snapshot.url,observedAt:snapshot.observedAt,date,venue:m[4],race:+m[5],course:parseCourse(snapshot.courseText),entries,status:"observed_card",missing:["currentWeight","winOdds"].filter(k=>entries.some(e=>!e.withdrawn&&e[k]===null)),oddsTiming:"observed_page_not_guaranteed_live"};
 }
 export async function saveEntries(snapshot,storage){
   const record=parseEntries(snapshot);
