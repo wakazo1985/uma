@@ -22,7 +22,7 @@ export function trainingExamples(data,asOf=new Date().toISOString()){
   const start=Date.parse(r.date+"T"+p.schedule.record.time+":00+09:00");
   if(cutoff!==start-1800000){reject("最終予測期限未到達");continue}
   // Fail closed if a later schedule revision extended the original cutoff.
-  if(r.schedule.some(s=>s.ms<=Date.parse(asOf)&&s.ms>Date.parse(r.date+"T"+s.record.time+":00+09:00")-1800000&&s.record.time!==p.schedule.record.time)){reject("発走時刻変更");continue}
+  if(r.schedule.some(s=>s.ms<=Date.parse(asOf)&&Date.parse(r.date+"T"+s.record.time+":00+09:00")-1800000<cutoff)){reject("発走時刻変更");continue}
   const result=r.result.filter(s=>s.ms>=start&&s.ms<=Date.parse(asOf)).at(-1);
   if(!result||result.record.status!=="observed_result"){reject("確定候補の結果なし");continue}
   const card=p.entries.record,active=card.entries.filter(e=>!e.withdrawn),all=card.entries;
