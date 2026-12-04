@@ -87,3 +87,8 @@ run 47250856588 / job 144765894463: failure。対象レースID、日付、競�
 - run 47274423758 / job 144844604383: success。2025-03-22 阪神11RのレースID・日付・距離・9頭の出走数と1〜3着の馬IDを照合。全件照合ではない。年間網羅率の不足は残る。
 - 補完調査候補 https://github.com/whitedogk/jra-condition-app 。READMEは2016-01-05〜2026-05-31、35,982レース・497,892出走分と記載。ルートにjra-results-actual.csvが存在。データの利用許諾未確認のため採用せず、技術的な品質調査のみ実施。
 - workflow .github/workflows/stage01-supplement.yml (commit 9abef40e5b47a9773da1278f647a7d0092a428b0) は配布時点のリビジョン、CSV取得、年別レース件数、着順構造を検査。実行結果未確定。第三者データの再配布や学習利用はしていない。
+
+## 補完候補の実測と2022年検査
+- run 47274613533 / job 144845233010: failure。whitedogk CSV 24,214,953 bytes、2023-05-20〜2026-05-17。2023年2,104、2024年3,454、2025年3,455、2026年1,330レース。2022年なし。無許諾のため正式採用保留。年間件数の一致は全件照合を意味しない。
+- keibamar/keiba_ai_ver2.0 の data/RaceResults/06_nakayama/2022_race_results.csv の先頭行と libs/name_header.py の競馬場パスを取得確認。ライセンスファイルは404、README空。採用保留。2022年全場候補CSVの欠損・重複・競走数を検査するworkflow（commit 95f5a46589c77848a12b79f216934729c3082f60）を登録。
+- JRA公式2022年開催日別成績一覧 https://www.jra.go.jp/datafile/seiseki/report/2022.html を確認。PDFの全件解析・利用条件は未確定。現在の最新出馬表・状態・オッズについて、無料かつ利用条件の確認済みの継続自動取得先は確保できていない。アクセス制限を回避せず、未許諾データは組み込まない。工程01未完了。
