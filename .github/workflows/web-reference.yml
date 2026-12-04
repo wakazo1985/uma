@@ -51,6 +51,8 @@ jobs:
           node tests/market-baseline.test.mjs
           node --check extension/past-performance.mjs
           node tests/past-performance.test.mjs
+          node --check extension/race-mechanics.mjs
+          node tests/race-mechanics.test.mjs
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
