@@ -1,0 +1,62 @@
+name: Stage 01 supplementary CSV audit
+on:
+  push:
+    paths: ['.github/workflows/stage01-supplement.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Inspect public file and yearly coverage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import csv, collections, datetime, hashlib, io, json, urllib.request
+          def get(url,limit,api=False):
+              headers={'User-Agent':'UMA-source-quality-audit'}
+              if api:
+                  import os
+                  headers['Authorization']='Bearer '+os.environ['GH_TOKEN']
+              with urllib.request.urlopen(urllib.request.Request(url,headers=headers),timeout=60) as r:
+                  b=r.read(limit+1)
+              assert len(b)<=limit,'Response exceeds bounded limit'
+              return b
+          base='https://api.github.com/repos/whitedogk/jra-condition-app'
+          meta=json.loads(get(base,1000000,True))
+          rev=json.loads(get(base+'/commits/main',2000000,True))['sha']
+          print('REVISION',rev,'REPOSITORY LICENSE',meta.get('license'),flush=True)
+          print('Repository license does not establish data rights.',flush=True)
+          data=get('https://raw.githubusercontent.com/whitedogk/jra-condition-app/'+rev+'/jra-results-actual.csv',120000000)
+          print('CSV bytes',len(data),'SHA256',hashlib.sha256(data).hexdigest(),flush=True)
+          reader=csv.DictReader(io.StringIO(data.decode('utf-8-sig')))
+          print('COLUMNS',reader.fieldnames,flush=True)
+          assert {'date','course','race','finish','horseNumber'}<=set(reader.fieldnames or [])
+          races=collections.defaultdict(collections.Counter)
+          invalid=0
+          venues={'札幌','函館','福島','新潟','東京','中山','中京','京都','阪神','小倉'}
+          for row in reader:
+              try:
+                  dt=datetime.date.fromisoformat(row['date'])
+                  venue=row['course'].strip()
+                  race=int(row['race'])
+                  assert venue in venues and 1<=race<=12
+              except (ValueError,TypeError,AssertionError):
+                  invalid+=1
+                  continue
+              races[(dt,venue,race)][row['finish'].strip()]+=1
+          years=collections.defaultdict(collections.Counter)
+          for (dt,venue,race),ranks in races.items():
+              c=years[dt.year]
+              c['races']+=1
+              c['entries']+=sum(ranks.values())
+              c['unique_top3']+=int(all(ranks[str(i)]==1 for i in (1,2,3)))
+          for y,c in sorted(years.items()):
+              print('YEAR',y,dict(c),flush=True)
+          print('DATE RANGE',min(k[0] for k in races),max(k[0] for k in races),'INVALID ROWS',invalid,flush=True)
+          assert races and all(years[y]['unique_top3']>0 for y in (2022,2025,2026))
+          print('Technical inspection only. No data imported into app or republished. Data usage permission remains unconfirmed.')
+          PY
