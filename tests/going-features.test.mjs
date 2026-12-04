@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import {parseGoing,goingFeatures} from "../extension/going-features.mjs";
+assert.equal(parseGoing("天候 晴 芝 良 ダート 稍重","芝"),"良");
+assert.equal(parseGoing("天候 晴 芝 良 ダート 稍重","ダ"),"稍重");
+assert.equal(parseGoing("芝：重、ダート：不良","芝"),"重");
+assert.equal(parseGoing("芝：重、ダート：不良","ダ"),"不良");
+assert.equal(parseGoing("芝 良 芝 重","芝"),null);
+assert.equal(parseGoing("コース:1600メートル(芝・右)","芝"),null);
+assert.equal(parseGoing("芝 良","ダ"),null);
+const r={surface:"芝",distance:1600,seconds:100,last3f:36,rank:2,field:10,going:"良"};
+const history=[r,{...r,going:"重",seconds:104},{...r,surface:"ダ"},{...r,distance:1800},{...r,going:null}];
+const f=goingFeatures(history,{surface:"芝",distance:1600},"良");
+assert.equal(f.matched.count,1);assert.equal(f.matched.meanSpeedMps,16);assert.equal(f.byGoing["重"].count,1);
+assert.equal(f.byGoing["不良"].meanSpeedMps,null);assert.equal(f.unknownGoingCount,1);
+assert.equal(goingFeatures(history,{surface:"芝",distance:1600},null).matched,null);
+assert.equal(goingFeatures(history,null,"良").matched.count,0);
+console.log("Going categories, ambiguity rejection, matched course and condition metrics passed");
