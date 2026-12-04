@@ -5,8 +5,8 @@ export const PREF="uma-result-autosave", INFO="uma-result-autosave-info";
 export function eligibleResult(url){return isOfficial(url)&&new URL(url).pathname==="/JRADB/accessS.html"}
 const identity=r=>[r.date,r.venue,r.race].join(":");
 const canonical=r=>({entries:[...r.entries].sort((a,b)=>a.horse-b.horse),payouts:[...r.payouts].sort((a,b)=>(a.kind+":"+a.order.join("-")).localeCompare(b.kind+":"+b.order.join("-"))),issues:[...r.issues].sort(),status:r.status,payoutComplete:r.payoutComplete});
-export function createResultArchive(api){
- const storage=api.storage.local;
+export function createResultArchive(api,records=api.storage.local){
+ const storage=records;
  let queue=Promise.resolve();
  const serial=fn=>{const p=queue.then(fn);queue=p.catch(()=>{});return p};
  const get=async k=>(await storage.get(k))[k];
