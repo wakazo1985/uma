@@ -33,16 +33,17 @@ try{
     const [tab]=await chrome.tabs.query({url});
     if(!tab?.id)throw Error('Fixture tab not found');
     const [result]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:captureScheduleDocument});
-    return saveSchedule(result.result,chrome.storage.local);
+    const {raceStorage}=await import(chrome.runtime.getURL('race-storage.mjs'));
+    return saveSchedule(result.result,raceStorage);
   },{url});
   assert.equal(outcome.record.races.length,2);
   assert.deepEqual(outcome.record.races.map(r=>[r.venue,r.time]),[['中山','10:00'],['阪神','09:50']]);
   assert.equal(outcome.record.source,url);
   assert.equal(outcome.record.status,'provisional');
   await popup.reload();
-  assert.deepEqual(await popup.evaluate(async key=>(await chrome.storage.local.get(key))[key],outcome.key),outcome.record);
+  assert.deepEqual(await popup.evaluate(async key=>{const {raceStorage}=await import(chrome.runtime.getURL('race-storage.mjs'));return (await raceStorage.get(key))[key]},outcome.key),outcome.record);
   assert.deepEqual(errors,[]);
-  console.log('Chromium MV3: popup loaded, real scripting injection into intercepted synthetic page, parser, local storage and reload verified. Production activeTab grant, live JRA DOM and search result access not tested.');
+  console.log('Chromium MV3: popup loaded, real scripting injection into intercepted synthetic page, parser, IndexedDB and reload verified. Production activeTab grant, live JRA DOM and search result access not tested.');
 } finally {
   if(ctx)await ctx.close();
   await rm(root,{recursive:true,force:true});
