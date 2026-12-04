@@ -1,7 +1,7 @@
 import {equalStoredValue} from "./odds-refresh.mjs";
 import {buildRaceIndex} from "./race-index.mjs";
 const NAME="uma-racing", STORE="records", META="meta", STAGE="restore-staging";
-const isRaceKey=k=>typeof k==="string"&&/^(schedule|entries|odds|result|result-index):/.test(k);
+const isRaceKey=k=>typeof k==="string"&&/^(schedule|entries|odds|result|result-index|track):/.test(k);
 const req=r=>new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error||Error("IndexedDB request failed"))});
 const done=t=>new Promise((resolve,reject)=>{t.oncomplete=()=>resolve();t.onabort=()=>reject(t.error||Error("IndexedDB transaction aborted"));t.onerror=()=>{}});
 export function createRaceStorage(legacy=chrome.storage.local,factory=indexedDB,name=NAME){
