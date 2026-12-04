@@ -1,3 +1,4 @@
+import {featureOverview} from "./past-performance.mjs";
 import {baselineOverview} from "./market-baseline.mjs";
 import {auditDataset} from "./data-quality.mjs";
 import {raceStorage} from "./race-storage.mjs";
@@ -56,3 +57,5 @@ $("largeBackup").addEventListener("click",()=>run(async()=>{await chrome.tabs.cr
 $("qualityAudit").addEventListener("click",()=>run(async()=>{const report=auditDataset(await raceStorage.get(null));$("status").textContent="品質検査：対象 "+report.counts.races+"件／異常 "+report.counts.blocked+"件／欠損 "+report.counts.incomplete+"件／完全性未検証 "+report.counts.candidateUnverified+"件";$("output").textContent=JSON.stringify(report,null,2)}));
 
 $("baselineCheck").addEventListener("click",()=>run(async()=>{const report=baselineOverview(await raceStorage.get(null));$("status").textContent="統計基準モデル：計算可能 "+report.races.filter(r=>r.status==="research_only").length+"件／未校正・研究用";$("output").textContent=JSON.stringify(report,null,2)}));
+
+$("featureCheck").addEventListener("click",()=>run(async()=>{const report=featureOverview(await raceStorage.get(null));$("status").textContent="過去成績の数値化：対象 "+report.races.filter(r=>r.status==="research_features").length+"件／学習・精度検証前";$("output").textContent=JSON.stringify(report,null,2)}));
