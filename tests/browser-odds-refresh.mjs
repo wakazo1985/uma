@@ -15,7 +15,7 @@ try{
  const id=new URL(worker.url()).host,url="https://www.jra.go.jp/JRADB/accessO.html?CNAME=synthetic";
  const date=new Date(Date.now()+9*3600000).toISOString().slice(0,10).split('-').map(Number);
  let requests=0;
- await ctx.route('https://www.jra.go.jp/**',route=>{
+ await ctx.route(url,route=>{
   requests++;return route.fulfill({contentType:'text/html; charset=utf-8',headers:{'cache-control':'no-store'},body:'<!doctype html><meta charset="utf-8"><h1>単勝・複勝オッズ '+date[0]+'年'+date[1]+'月'+date[2]+'日 5回中山1日 11レース</h1><table><tr><th>馬番</th><th>単勝</th><th>複勝</th></tr><tr><td>1</td><td>'+(requests===1?'3.2':'4.2')+'</td><td>1.1-1.3</td></tr></table>'})
  });
  const tab=await ctx.newPage();await tab.goto(url);
@@ -25,7 +25,11 @@ try{
  // Real alarm, accelerated only in this unpacked test.
  await worker.evaluate(async()=>{await chrome.alarms.create("uma-odds-refresh",{when:Date.now()+1000})});
  await popup.waitForFunction(async()=>{const s=(await chrome.runtime.sendMessage({type:'odds-status'})).value;return s?.count===2},{},{timeout:50000});
- const odds=await popup.evaluate(async()=>Object.values(await chrome.storage.local.get(null)).filter(x=>x.singles?.length).map(x=>x.singles[0].winOdds));
+ const evidence=await popup.evaluate(async firstKey=>{const s=(await chrome.runtime.sendMessage({type:'odds-status'})).value;const all=await chrome.storage.local.get(null);const selected=await chrome.storage.local.get([firstKey,s.lastKey]);return {state:s,keys:Object.keys(all),odds:Object.values(all).filter(x=>x.singles?.length).map(x=>x.singles[0].winOdds),selected:Object.values(selected).map(x=>({id:x.captureId,odds:x.singles[0].winOdds,observedAt:x.observedAt}))}},started.value.lastKey);
+ console.log('REFRESH EVIDENCE',JSON.stringify({requests,...evidence}));
+ assert.notEqual(started.value.lastKey,evidence.state.lastKey);
+ assert.equal(evidence.selected.length,2);
+ const odds=evidence.odds;
  assert.deepEqual(odds.sort(),[3.2,4.2]);assert.equal(requests,2);
  const stop=await popup.evaluate(()=>chrome.runtime.sendMessage({type:'odds-stop'}));assert(stop.ok);assert.equal(stop.value.active,false);
  console.log("Chromium: real alarm, tab reload, changed odds, storage and stop verified on synthetic page");
