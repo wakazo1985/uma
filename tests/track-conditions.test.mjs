@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import {parseTrack,trackAt,isTrackPage} from "../extension/track-conditions.mjs";
+const sample={url:"https://www.jra.go.jp/keiba/baba/index.html",heading:"第5回中山競馬第1日前日（2026年12月4日（金曜））",observedAt:"2026-12-04T04:00:00Z",state:{text:"天候：晴 芝 良 ダート 良"},cushion:{text:"クッション値 12 10 8 7",selects:["10時30分"]},moisture:{selects:["10時30分"],tables:[[["","ゴール前","4コーナー"],["芝","13.0","14.0"],["ダート","12.1","12.2"]]]}};
+const r=parseTrack(sample);
+assert.equal(r.venue,"中山");assert.equal(r.date,"2026-12-04");assert.equal(r.dayType,"previous_day");
+assert.equal(r.weather,"晴");assert.deepEqual(r.going,{turf:"良",dirt:"良"});
+assert.equal(r.cushion.value,null);assert.deepEqual(r.moisture.turf,{finish:13,corner:14});
+assert.equal(r.moisture.measuredAt,"2026-12-04T01:30:00.000Z");
+assert.equal(parseTrack({...sample,cushion:{text:"クッション値 9.8",selects:["10:30"]}}).cushion.value,9.8);
+assert.equal(parseTrack({...sample,moisture:{...sample.moisture,selects:["15:00"]}}).moisture.measuredAt,null);
+assert.throws(()=>parseTrack({...sample,url:"https://example.com/keiba/baba/index.html"}));
+assert(!isTrackPage("https://www.jra.go.jp/keiba/baba/archive/"));
+assert.equal(trackAt({"track:a":r},"2026-12-04","中山","2026-12-04T05:00:00Z"),null);
+const day=parseTrack({...sample,heading:sample.heading.replace("前日","")}),data={"track:a":day};
+assert.equal(trackAt(data,"2026-12-05","中山","2026-12-05T04:00:00Z"),null);
+assert.equal(trackAt(data,"2026-12-04","中山","2026-12-04T03:00:00Z"),null);
+assert.equal(trackAt(data,"2026-12-04","中山","2026-12-04T05:00:00Z").moisture.turf.finish,13);
+console.log("Track conditions: numeric extraction, scale rejection, previous day and temporal guards passed");
