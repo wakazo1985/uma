@@ -1,0 +1,62 @@
+name: Stage 01 schedule evidence and reusable clock tests
+on:
+  push:
+    paths: ['.github/workflows/stage01-schedule.yml', 'src/race-clock.mjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  clock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test schedule module
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {raceInstant,finalDeadline,scheduleState,weekWindow} from './src/race-clock.mjs';
+          const d='2026-12-05',t='15:45';
+          assert.equal(new Date(raceInstant(d,t)).toISOString(),'2026-12-05T06:45:00.000Z');
+          assert.equal(new Date(finalDeadline(d,t)).toISOString(),'2026-12-05T06:15:00.000Z');
+          assert.equal(scheduleState({date:d,time:t,confirmed:true},finalDeadline(d,t)-1),'confirmed');
+          assert.equal(scheduleState({date:d,time:t,confirmed:true},finalDeadline(d,t)),'deadline_reached');
+          assert.equal(scheduleState({date:d,time:t},finalDeadline(d,t)),'unconfirmed_deadline_passed');
+          assert.equal(scheduleState({date:d,time:t},raceInstant(d,t)),'started_or_finished');
+          assert.throws(()=>raceInstant('2026-02-30','12:00'));
+          assert.throws(()=>raceInstant(d,'24:00'));
+          assert.deepEqual(weekWindow(Date.parse('2026-12-04T12:00:00+09:00')),{start:'2026-11-30',end:'2026-12-06'});
+          assert.deepEqual(weekWindow(Date.parse('2026-12-04T12:00:00+09:00'),1),{start:'2026-12-07',end:'2026-12-13'});
+          assert.deepEqual(weekWindow(Date.parse('2026-12-06T15:00:00Z')),{start:'2026-12-07',end:'2026-12-13'});
+          console.log('11 clock assertions passed');
+          JS
+  public-reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Inspect two published program pages (one request per page)
+        run: |
+          python - <<'PY'
+          import urllib.request,re,unicodedata,html
+          from html.parser import HTMLParser
+          class Page(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.parts=[]
+              def handle_data(self,s): self.parts.append(s)
+          for day in ('1205','1213'):
+              url='https://www.jra.go.jp/keiba/calendar2026/2026/12/'+day+'.html'
+              with urllib.request.urlopen(url,timeout=20) as r:
+                  raw=r.read(2000001)
+              assert len(raw)<=2000000
+              for enc in ('utf-8','cp932','euc-jp'):
+                  try: s=raw.decode(enc); break
+                  except UnicodeDecodeError: continue
+              else: raise ValueError('Unsupported character encoding')
+              p=Page(); p.feed(s)
+              text=unicodedata.normalize('NFKC',' '.join(p.parts))
+              assert re.search(r'2026年\s*12月\s*'+str(int(day[2:]))+r'日',text)
+              times=re.findall(r'\d{1,2}時\s*\d{2}分',text)
+              assert len(times)>=12
+              print('Public schedule page verified:',day,'time occurrences:',len(times))
+          print('One-off reference test only; no recurring collection or authorization claim.')
+          PY
