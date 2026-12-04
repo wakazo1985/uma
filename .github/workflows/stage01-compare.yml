@@ -1,0 +1,54 @@
+name: Stage 01 official result comparison
+on:
+  push:
+    paths: ['.github/workflows/stage01-compare.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Compare historical race entries against official reference
+        run: |
+          python - <<'PY'
+          import csv, hashlib, io, json, re, unicodedata, urllib.request, zipfile
+          with urllib.request.urlopen('https://zenodo.org/api/records/24487902',timeout=30) as r:
+              meta=json.load(r)
+          assert meta['metadata']['license']['id'].lower()=='cc-by-4.0'
+          f=next(f for f in meta['files'] if f['key'].endswith('.zip'))
+          assert 0<f['size']<=50_000_000
+          with urllib.request.urlopen(f['links']['self'],timeout=60) as r:
+              raw=r.read(f['size']+1)
+          assert len(raw)==f['size']
+          assert hashlib.sha256(raw).hexdigest()=='4b9a86395e9d587c834c3130cecd8b7863515ddf811a47e968caa462112f55c2'
+          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+              def rows(name):
+                  matches=[i for i in z.infolist() if ('/data/csv/'+name)==('/'+i.filename)[-len('/data/csv/'+name):]]
+                  assert len(matches)==1 and matches[0].file_size<=20_000_000
+                  with z.open(matches[0]) as f:
+                      return list(csv.DictReader(io.TextIOWrapper(f,encoding='utf-8-sig',newline='')))
+              races=rows('races.csv')
+              entries=rows('race_entries.csv')
+          def norm(v):
+              return re.sub(r'[^\w]','',unicodedata.normalize('NFKC',str(v or '')).lower())
+          def date_match(s):
+              nums=re.findall(r'\d+',str(s))
+              return len(nums)>=3 and [int(x) for x in nums[:3]]==[2025,11,30] or ''.join(nums)=='20251130'
+          candidates=[r for r in races if date_match(r['date']) and ('ジャパンカップ' in norm(r['race_name']) or 'japancup' in norm(r['race_name']))]
+          if len(candidates)!=1:
+              print('Same-day race names:',[r['race_name'] for r in races if date_match(r['date'])])
+              raise AssertionError('Official reference race could not be uniquely located')
+          race=candidates[0]
+          assert int(float(race['distance']))==2400
+          rows_for_race=[e for e in entries if e['race_id']==race['race_id']]
+          expected=[(1,{'カランダガン','karandagan'}),(2,{'マスカレードボール','masqueradeball'}),(3,{'ダノンデサイル','danondecile','danondesile'})]
+          for pos,names in expected:
+              found=[e for e in rows_for_race if norm(e['position'])==str(pos)]
+              assert len(found)==1, ('position missing or duplicate',pos)
+              assert norm(found[0]['horse_name']) in names, ('horse mismatch',pos,found[0]['horse_name'])
+          print('Official reference: https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde1005202505081220251130%2F86')
+          print('Matched one race: date, distance and first three horse names in finish order; total entry rows:',len(rows_for_race))
+          print('No claim of validation of all races or latest data rights.')
+          PY
