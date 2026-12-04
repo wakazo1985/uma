@@ -1,7 +1,18 @@
+import {isTrackPage} from "./track-conditions.mjs";
 import {equalStoredValue} from "./odds-refresh.mjs";
 import {buildRaceIndex} from "./race-index.mjs";
 const NAME="uma-racing", STORE="records", META="meta", STAGE="restore-staging";
 const isRaceKey=k=>typeof k==="string"&&/^(schedule|entries|odds|result|result-index|track):/.test(k);
+function checkTrack(r){
+ const d=new Date(r.date+"T00:00:00Z"),t=Date.parse(r.observedAt);
+ if(!isTrackPage(r.source)||!Number.isFinite(t)||!Number.isFinite(+d)||d.toISOString().slice(0,10)!==r.date||!["札幌","函館","福島","新潟","東京","中山","中京","京都","阪神","小倉"].includes(r.venue)||!["previous_day","race_day"].includes(r.dayType))throw Error("馬場データの出典・識別子異常");
+ for(const m of [r.cushion,r.moisture]){
+  if(!m||m.measuredAt!=null&&(!Number.isFinite(Date.parse(m.measuredAt))||Date.parse(m.measuredAt)>t))throw Error("馬場測定時刻異常");
+ }
+ const num=(v,max)=>typeof v==="number"&&Number.isFinite(v)&&v>=0&&v<=max;
+ if(r.cushion.value!==null&&!num(r.cushion.value,30))throw Error("クッション値異常");
+ for(const p of [r.moisture.turf,r.moisture.dirt])if(p!==null&&(!p||!num(p.finish,100)||!num(p.corner,100)))throw Error("含水率異常");
+}
 const req=r=>new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error||Error("IndexedDB request failed"))});
 const done=t=>new Promise((resolve,reject)=>{t.oncomplete=()=>resolve();t.onabort=()=>reject(t.error||Error("IndexedDB transaction aborted"));t.onerror=()=>{}});
 export function createRaceStorage(legacy=chrome.storage.local,factory=indexedDB,name=NAME){
@@ -87,6 +98,7 @@ export function createRaceStorage(legacy=chrome.storage.local,factory=indexedDB,
   if(backup?.schema!=="uma-racing-v1"||!backup.data||typeof backup.data!=="object"||Array.isArray(backup.data))throw Error("バックアップ形式異常");
   const entries=Object.entries(backup.data);
   if(entries.some(([k,v])=>!isRaceKey(k)||!v||typeof v!=="object"||Array.isArray(v)))throw Error("バックアップ対象外データ");
+  for(const [k,v] of entries)if(k.startsWith("track:"))checkTrack(v);
   const checked=buildRaceIndex(backup.data);
   if(checked.issues.length)throw Error("バックアップ内のデータ異常: "+checked.issues[0].key);
   for(const [k,v] of entries.filter(([k])=>k.startsWith("result-index:"))){
@@ -152,7 +164,8 @@ export function createRaceStorage(legacy=chrome.storage.local,factory=indexedDB,
    if(!isRaceKey(key)||!value||typeof value!=="object"||Array.isArray(value))throw Error("バックアップ対象外データ");
    if(key.startsWith("result-index:")){
     if(!Number.isInteger(value.versions)||value.versions<1||![value.latestKey,value.preferredKey].every(k=>typeof k==="string"&&k.startsWith("result:")))throw Error("結果インデックス異常");
-   }else if(buildRaceIndex({[key]:value}).issues.length)throw Error("バックアップ内のデータ異常: "+key);
+   }else if(key.startsWith("track:"))checkTrack(value);
+   else if(buildRaceIndex({[key]:value}).issues.length)throw Error("バックアップ内のデータ異常: "+key);
    batch.push({key,value});n++;
    if(batch.length>=128)await flush();
   }
