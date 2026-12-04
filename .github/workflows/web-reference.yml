@@ -21,7 +21,8 @@ jobs:
           assert.deepEqual(m.permissions,['search','activeTab','scripting','storage','alarms','unlimitedStorage']);
           assert(!m.host_permissions);
           assert.equal(m.background.service_worker,'background.mjs');
-          assert.equal(m.optional_host_permissions.length,4);
+          assert.equal(m.optional_host_permissions.length,5);
+          assert(m.optional_host_permissions.includes('https://www.jma.go.jp/*'));
           assert(fs.existsSync('extension/'+m.action.default_popup));
           for(const f of ['source.mjs','popup.mjs','popup.css'])assert(fs.existsSync('extension/'+f));
           JS
@@ -57,6 +58,8 @@ jobs:
           node tests/going-features.test.mjs
           node --check extension/track-conditions.mjs
           node tests/track-conditions.test.mjs
+          node --check extension/weather-observations.mjs
+          node tests/weather-observations.test.mjs
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
