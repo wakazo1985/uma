@@ -32,6 +32,32 @@ jobs:
               races=rows('races.csv')
               entries=rows('race_entries.csv')
           from collections import Counter
+          def canonical(v):
+              return unicodedata.normalize('NFKC',str(v or '')).strip()
+          entry_counts=Counter(canonical(e['race_id']) for e in entries)
+          coverage={}
+          seen=set()
+          duplicates=0
+          for r in races:
+              rid=canonical(r['race_id'])
+              duplicates+=int(rid in seen)
+              seen.add(rid)
+              year=str(r['year'])
+              stats=coverage.setdefault(year,Counter())
+              n=entry_counts[rid]
+              stats['races']+=1
+              stats['with_entries']+=int(n>0)
+              stats['missing_entries']+=int(n==0)
+              try: declared=int(r['num_runners'])
+              except (ValueError,TypeError): declared=-1
+              stats['declared_zero']+=int(declared==0)
+              stats['count_mismatch']+=int(declared!=n)
+          total=Counter()
+          for y,stats in sorted(coverage.items()):
+              total.update(stats)
+              print('COVERAGE',y,dict(stats),flush=True)
+          print('TOTAL COVERAGE',dict(total),flush=True)
+          print('DUPLICATE RACE IDS',duplicates,'ORPHAN ENTRY ROWS',sum(n for k,n in entry_counts.items() if k not in seen),flush=True)
           print('RACE YEAR COUNTS:',dict(sorted(Counter(r['year'] for r in races).items())))
           print('DATE SAMPLES:',[repr(r['date']) for r in races[:12]])
           print('2025 DATE SAMPLES:',[repr(r['date']) for r in races if str(r['year'])=='2025'][-12:])
