@@ -1,3 +1,4 @@
+import {weatherAt} from "./weather-observations.mjs";
 import {trackAt} from "./track-conditions.mjs";
 import {goingFeatures} from "./going-features.mjs";
 import {mechanicsFeatures} from "./race-mechanics.mjs";
@@ -49,6 +50,6 @@ export function featureOverview(data,asOf=new Date().toISOString()){
  return {version:FEATURE_VERSION,asOf,issues:idx.issues,races:idx.races.map(r=>{
   const p=predictionInputs(r,asOf),record=p.entries?.record;
   if(!record)return {id:r.id,status:"unavailable",reason:p.reason};
-  return {id:r.id,status:"research_features",cutoff:p.cutoff,sourceKey:p.entries.key,course:record.course??null,track:trackAt(data,r.date,r.venue,p.cutoff),horses:record.entries.filter(e=>!e.withdrawn).map(e=>({horse:e.number,features:horseFeatures(e,record).features}))};
+  return {id:r.id,status:"research_features",cutoff:p.cutoff,sourceKey:p.entries.key,course:record.course??null,track:trackAt(data,r.date,r.venue,p.cutoff),weather:weatherAt(data,r.date,r.venue,p.cutoff),horses:record.entries.filter(e=>!e.withdrawn).map(e=>({horse:e.number,features:horseFeatures(e,record).features}))};
  })};
 }
