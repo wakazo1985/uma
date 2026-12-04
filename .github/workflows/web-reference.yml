@@ -53,6 +53,8 @@ jobs:
           node tests/past-performance.test.mjs
           node --check extension/race-mechanics.mjs
           node tests/race-mechanics.test.mjs
+          node --check extension/going-features.mjs
+          node tests/going-features.test.mjs
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
