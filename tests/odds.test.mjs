@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {parseOdds,saveOdds} from "../extension/odds.mjs";
+const row=(cells,header=false)=>({cells,header,spans:cells.map(()=>[1,1])});
+const base={url:"https://www.jra.go.jp/JRADB/accessO.html",observedAt:"2026-12-04T03:00:00Z",heading:"単勝・複勝オッズ 2026年12月5日 5回中山1日 11レース",tables:[{rows:[row(["馬番","単勝","複勝"],true),row(["1","2.5","1.2 - 1.5"]),row(["2","取消","---"]),row(["3","5.0","2.0〜2.8"])]}]};
+const a=parseOdds(base);
+assert.deepEqual(a.singles,[{horse:1,winOdds:2.5,placeLow:1.2,placeHigh:1.5},{horse:2,winOdds:null,placeLow:null,placeHigh:null},{horse:3,winOdds:5,placeLow:2,placeHigh:2.8}]);
+assert.equal(a.complete,false);
+const tri={...base,heading:base.heading.replace("単勝・複勝","3連単"),tables:[{rows:[row(["人気","組番","オッズ"],true),row(["1","1→2→3","12.5"]),row(["2","2-1-3","1,234.5"]),row(["3","1-1-2","9.9"]),row(["4","3-2-1","---"])]}]};
+assert.deepEqual(parseOdds(tri).triples,[{order:[1,2,3],odds:12.5},{order:[2,1,3],odds:1234.5}]);
+assert.throws(()=>parseOdds({...tri,tables:[{rows:[row(["組番","オッズ"],true),row(["1-2-3","2"]),row(["1-2-3","3"])]}]}));
+assert.throws(()=>parseOdds({...base,url:"https://example.com/JRADB/accessO.html"}));
+assert.throws(()=>parseOdds({...base,tables:[]}));
+const store={};const r=await saveOdds(tri,{set:async x=>Object.assign(store,x)});assert.deepEqual(store[r.key],r.record);
+console.log("Odds unit tests passed; synthetic rows, partial capture only");
