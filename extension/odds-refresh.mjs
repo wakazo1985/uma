@@ -17,8 +17,8 @@ export function equalStoredValue(a,b){
  const keys=Object.keys(a);
  return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&equalStoredValue(a[k],b[k]));
 }
-export function createUpdater(api,now=Date.now){
- const session=api.storage.session, local=api.storage.local;
+export function createUpdater(api,now=Date.now,records=api.storage.local){
+ const session=api.storage.session, local=records;
  const get=async()=>(await session.get(STATE))[STATE]||null;
  const put=async s=>session.set({[STATE]:s});
  let queue=Promise.resolve();
