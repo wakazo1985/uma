@@ -34,7 +34,7 @@ chrome.storage.onChanged.addListener((changes,area)=>{if(area==="local"&&(change
 
 $("raceOverview").addEventListener("click",()=>run(async()=>{const summary=raceOverview(await raceStorage.get(null));$("status").textContent="蓄積レース "+summary.races.length+"件／異常レコード "+summary.issues.length+"件（入力候補・予測未実装）";$("output").textContent=JSON.stringify(summary,null,2)}));
 
-$("dbStatus").addEventListener("click",()=>run(async()=>{const migrated=await raceStorage.init();const backup=await raceStorage.exportBackup();$("status").textContent="IndexedDB: "+Object.keys(backup.data).length+"件／旧データ移行 "+migrated.count+"件（原本保持）";$("output").textContent=JSON.stringify(migrated,null,2)}));
+$("dbStatus").addEventListener("click",()=>run(async()=>{const migrated=await raceStorage.init();const count=await raceStorage.count();$("status").textContent="IndexedDB: "+count+"件／旧データ移行 "+migrated.count+"件（原本保持）";$("output").textContent=JSON.stringify(migrated,null,2)}));
 $("backupExport").addEventListener("click",()=>run(async()=>{
  const backup=await raceStorage.exportBackup();
  const blob=new Blob([JSON.stringify(backup)],{type:"application/json"});
@@ -48,3 +48,5 @@ $("backupRestore").addEventListener("click",()=>run(async()=>{
  $("status").textContent="復元追加 "+result.added+"件／同一 "+result.unchanged+"件";
  $("output").textContent=JSON.stringify(result,null,2);
 }));
+
+$("largeBackup").addEventListener("click",()=>run(async()=>{await chrome.tabs.create({url:chrome.runtime.getURL("backup.html")})}));
