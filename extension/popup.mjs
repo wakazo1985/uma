@@ -1,3 +1,4 @@
+import {fetchWeather} from "./weather-observations.mjs";
 import {isTrackPage,captureTrackDocument,saveTrack} from "./track-conditions.mjs";
 import {featureOverview} from "./past-performance.mjs";
 import {baselineOverview} from "./market-baseline.mjs";
@@ -60,3 +61,5 @@ $("qualityAudit").addEventListener("click",()=>run(async()=>{const report=auditD
 $("baselineCheck").addEventListener("click",()=>run(async()=>{const report=baselineOverview(await raceStorage.get(null));$("status").textContent="統計基準モデル：計算可能 "+report.races.filter(r=>r.status==="research_only").length+"件／未校正・研究用";$("output").textContent=JSON.stringify(report,null,2)}));
 
 $("featureCheck").addEventListener("click",()=>run(async()=>{const report=featureOverview(await raceStorage.get(null));$("status").textContent="過去成績の数値化：対象 "+report.races.filter(r=>r.status==="research_features").length+"件／学習・精度検証前";$("output").textContent=JSON.stringify(report,null,2)}));
+
+$("weatherCapture").addEventListener("click",()=>run(async()=>{const granted=await chrome.permissions.request({origins:["https://www.jma.go.jp/*"]});if(!granted)throw Error("気象庁へのアクセス許可が必要です");const r=await fetchWeather($("weatherVenue").value,$("stationId").value.trim());const key=["weather",r.date,r.venue,r.stationId,r.observedAt,crypto.randomUUID()].join(":");await raceStorage.set({[key]:r});$("status").textContent=r.stationName+"の観測値を保存（観測所の代理値）";$("output").textContent=JSON.stringify(r,null,2)}));
