@@ -1,0 +1,64 @@
+name: Stage 01 alternative database audit
+on:
+  push:
+    paths: ['.github/workflows/stage01-alternative.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Download fixed public database for quality inspection
+        run: |
+          set -eu
+          curl -fLsS --max-time 300 --max-filesize 1200000000 'https://huggingface.co/datasets/KBlueLeaf/jp-racing-horse/resolve/7bad21b3be3eba550f262abcf4e682a94cb85d4d/all_races_1990-2025.db' -o /tmp/races.db
+          echo '7c6717f6f081f957721396d1e0e7296b4be3eeaa2fe1a657b41a4b5358474be9  /tmp/races.db' | sha256sum --check
+      - name: Inspect database coverage and valid result records
+        run: |
+          python - <<'PY'
+          import sqlite3, json, collections, re
+          con=sqlite3.connect('file:/tmp/races.db?mode=ro&immutable=1',uri=True)
+          con.execute('PRAGMA trusted_schema=OFF')
+          print('TABLES',con.execute("select name from sqlite_master where type='table'").fetchall(),flush=True)
+          cols={r[1] for r in con.execute('PRAGMA table_info(race)')}
+          print('RACE COLUMNS',sorted(cols),flush=True)
+          assert {'rid','date','name','horses','distance'} <= cols
+          years=collections.defaultdict(collections.Counter)
+          def positive_int(v):
+              try:
+                  n=int(v)
+                  return n if n>0 and float(v)==n else None
+              except (ValueError,TypeError,OverflowError):
+                  return None
+          for rid,dt,name,distance,raw in con.execute('select rid,date,name,distance,horses from race'):
+              y=str(rid)[:4]
+              if not re.fullmatch(r'(19|20)\d\d',y): y='unknown'
+              c=years[y]; c['races']+=1
+              if not raw:
+                  c['missing']+=1; continue
+              try:
+                  data=json.loads(raw)
+                  # Published db.py unwraps the first element.
+                  rows=data[0]
+                  if not isinstance(rows,list) or not rows: raise ValueError('empty rows')
+                  if not all(isinstance(h,list) and len(h)>=11 for h in rows): raise ValueError('entry shape')
+                  c['entries']+=len(rows)
+                  ranks=[positive_int(h[1]) for h in rows]
+                  if all(ranks.count(i)==1 for i in (1,2,3)): c['unique_top3']+=1
+                  else: c['non_unique_or_missing_top3']+=1
+              except (ValueError,TypeError,IndexError,KeyError):
+                  c['invalid_or_empty']+=1
+          total=collections.Counter()
+          for y,c in sorted(years.items()):
+              print('COVERAGE',y,dict(c),flush=True)
+              total.update(c)
+          print('TOTAL',dict(total),flush=True)
+          assert total['races']>0 and total['unique_top3']>0
+          assert years['2025']['unique_top3']>0, 'No valid 2025 results'
+          print('Audit executed; not proof of completeness, upstream rights, official result agreement or live data availability.')
+          PY
+      - name: Remove temporary data
+        if: always()
+        run: rm -f /tmp/races.db
