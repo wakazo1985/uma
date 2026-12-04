@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import {parseResults,saveResults} from "../extension/results.mjs";
+const row=(cells,header=false)=>({cells,header});
+const s={url:"https://www.jra.go.jp/JRADB/accessS.html?CNAME=synthetic",observedAt:"2026-12-04T06:00:00Z",heading:"レース結果2026年11月7日（土曜）5回東京1日 4レース",tables:[[row(["着順","枠","馬\n番","馬名","タイム"],true),row(["1","枠1白","1","テスト馬A","1:48.5"]),row(["2","枠2黒","2","テスト馬B","1:48.6"]),row(["3","枠3赤","3","テスト馬C","1:49.2"]),row(["取消","枠4青","4","テスト馬D",""])]],payoutText:"単勝\n1\n210円\n1番人気\n複勝\n1\n110円\n2\n120円\n3連単\n1-2-3\n2,880円\n8番人気"};
+const r=parseResults(s);assert.equal(r.race,4);assert.equal(r.entries.length,4);assert.equal(r.entries[3].rank,null);assert.deepEqual(r.payouts.at(-1),{kind:"3連単",order:[1,2,3],yen:2880});
+assert.equal(r.payoutComplete,false);assert.equal(parseResults({...s,payoutText:""}).status,"partial_result");
+assert.throws(()=>parseResults({...s,payoutText:"3連単\n2-1-3\n100円"}));
+assert.throws(()=>parseResults({...s,tables:[]}));assert.throws(()=>parseResults({...s,url:"https://example.com/JRADB/accessS.html"}));
+const tie={...s,tables:[s.tables[0].map((r,i)=>i===2?{...r,cells:["1",...r.cells.slice(1)]}:r)],payoutText:"3連単\n1-2-3\n500円\n2-1-3\n600円"};
+assert.equal(parseResults(tie).payouts.length,2);
+const v={};const saved=await saveResults(s,{set:async x=>Object.assign(v,x)});assert.deepEqual(v[saved.key],r);
+console.log("Race result, withdrawals, dead heat and payout parser tests passed (synthetic)");
