@@ -50,7 +50,7 @@ export function parseSchedule(snapshot){
 }
 export async function saveSchedule(snapshot,storage){
   const record=parseSchedule(snapshot);
-  const key="schedule:"+record.date+":"+record.observedAt;
+  const key="schedule:"+record.date+":"+record.observedAt+":"+crypto.randomUUID();
   await storage.set({[key]:record});
   return {key,record};
 }
