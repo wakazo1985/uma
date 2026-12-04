@@ -1,6 +1,6 @@
 import {equalStoredValue} from "./odds-refresh.mjs";
 import {buildRaceIndex} from "./race-index.mjs";
-const NAME="uma-racing", STORE="records", META="meta";
+const NAME="uma-racing", STORE="records", META="meta", STAGE="restore-staging";
 const isRaceKey=k=>typeof k==="string"&&/^(schedule|entries|odds|result|result-index):/.test(k);
 const req=r=>new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error||Error("IndexedDB request failed"))});
 const done=t=>new Promise((resolve,reject)=>{t.oncomplete=()=>resolve();t.onabort=()=>reject(t.error||Error("IndexedDB transaction aborted"));t.onerror=()=>{}});
@@ -8,8 +8,8 @@ export function createRaceStorage(legacy=chrome.storage.local,factory=indexedDB,
  let opening,initializing;
  function open(){
   if(!opening)opening=new Promise((resolve,reject)=>{
-   const r=factory.open(name,1);
-   r.onupgradeneeded=()=>{const db=r.result;db.createObjectStore(STORE);db.createObjectStore(META)};
+   const r=factory.open(name,2);
+   r.onupgradeneeded=()=>{const db=r.result;if(!db.objectStoreNames.contains(STORE))db.createObjectStore(STORE);if(!db.objectStoreNames.contains(META))db.createObjectStore(META);if(!db.objectStoreNames.contains(STAGE))db.createObjectStore(STAGE)};
    r.onerror=()=>reject(r.error);
    r.onblocked=()=>reject(Error("他の画面がデータベースを使用中です"));
    r.onsuccess=()=>{const db=r.result;db.onversionchange=()=>{db.close();opening=null;initializing=null};resolve(db)};
@@ -108,6 +108,94 @@ export function createRaceStorage(legacy=chrome.storage.local,factory=indexedDB,
    return {added,unchanged};
   });
  }
- return {get,set,init,exportBackup,restoreBackup};
+
+ // JSONL avoids parsing an entire multi-megabyte backup at once.
+ async function count(){await init();return transaction([STORE],"readonly",t=>req(t.objectStore(STORE).count()))}
+ async function exportLarge(){
+  await init();
+  return transaction([STORE],"readonly",async t=>{
+   const parts=[JSON.stringify({schema:"uma-racing-jsonl-v2",exportedAt:new Date().toISOString()})+"\n"];
+   let batch=[],bytes=0,n=0;
+   const r=t.objectStore(STORE).openCursor();
+   for(let c=await req(r);c;){
+    const line=JSON.stringify({key:c.key,value:c.value})+"\n";
+    batch.push(line);bytes+=line.length;n++;
+    if(bytes>=1024*1024){parts.push(new Blob(batch));batch=[];bytes=0}
+    const next=req(r);c.continue();c=await next;
+   }
+   if(batch.length)parts.push(new Blob(batch));
+   parts.push(JSON.stringify({end:true,count:n})+"\n");
+   return {blob:new Blob(parts,{type:"application/x-ndjson"}),count:n};
+  });
+ }
+ async function restoreLarge(file,onProgress=()=>{}){
+  await init();
+  const id=crypto.randomUUID(),range=IDBKeyRange.bound([id,""],[id,"\uffff"]);
+  let header=false,ended=false,n=0,batch=[];
+  async function flush(){
+   if(!batch.length)return;
+   const rows=batch;batch=[];
+   await transaction([STAGE],"readwrite",async t=>{
+    const store=t.objectStore(STAGE);
+    for(const {key,value} of rows)await req(store.add(value,[id,key]));
+   });
+   onProgress(n);
+  }
+  async function line(text){
+   if(!text.trim())return;
+   const r=JSON.parse(text);
+   if(!header){if(r.schema!=="uma-racing-jsonl-v2")throw Error("JSONLヘッダー異常");header=true;return}
+   if(ended)throw Error("終了行の後にデータがあります");
+   if(r.end===true){if(r.count!==n)throw Error("バックアップ件数不一致");ended=true;return}
+   const {key,value}=r;
+   if(!isRaceKey(key)||!value||typeof value!=="object"||Array.isArray(value))throw Error("バックアップ対象外データ");
+   if(key.startsWith("result-index:")){
+    if(!Number.isInteger(value.versions)||value.versions<1||![value.latestKey,value.preferredKey].every(k=>typeof k==="string"&&k.startsWith("result:")))throw Error("結果インデックス異常");
+   }else if(buildRaceIndex({[key]:value}).issues.length)throw Error("バックアップ内のデータ異常: "+key);
+   batch.push({key,value});n++;
+   if(batch.length>=128)await flush();
+  }
+  const reader=file.stream().pipeThrough(new TextDecoderStream("utf-8",{fatal:true})).getReader();
+  try{
+   let pending="";
+   while(true){
+    const {done,value}=await reader.read();if(done)break;
+    pending+=value;
+    let start=0,pos;
+    while((pos=pending.indexOf("\n",start))>=0){await line(pending.slice(start,pos));start=pos+1}
+    pending=pending.slice(start);
+    if(pending.length>16*1024*1024)throw Error("1レコードのサイズ上限を超えています");
+   }
+   if(pending.trim())await line(pending);
+   if(!header||!ended)throw Error("バックアップの終了行がありません");
+   await flush();
+   return await transaction([STORE,STAGE],"readwrite",async t=>{
+    const store=t.objectStore(STORE),stage=t.objectStore(STAGE);
+    let added=0,unchanged=0;
+    const r=stage.openCursor(range);
+    for(let c=await req(r);c;){
+     const key=c.key[1],value=c.value;
+     if(key.startsWith("result-index:")){
+      const rid=key.slice("result-index:".length);
+      for(const ref of [value.latestKey,value.preferredKey]){
+       const v=await req(stage.get([id,ref]))??await req(store.get(ref));
+       if(!v||[v.date,v.venue,v.race].join(":")!==rid)throw Error("結果インデックス参照不正");
+      }
+     }
+     const old=await req(store.get(key));
+     if(old!==undefined){if(!equalStoredValue(old,value))throw Error("復元競合・全件取消: "+key);unchanged++}
+     else{await req(store.add(value,key));added++}
+     const next=req(r);c.continue();c=await next;
+    }
+    if(added+unchanged!==n)throw Error("復元件数不一致");
+    await req(stage.delete(range));
+    return {added,unchanged};
+   });
+  }finally{
+   await reader.cancel().catch(()=>{});
+   await transaction([STAGE],"readwrite",t=>req(t.objectStore(STAGE).delete(range)));
+  }
+ }
+ return {get,set,init,exportBackup,restoreBackup,count,exportLarge,restoreLarge};
 }
 export const raceStorage=createRaceStorage();
