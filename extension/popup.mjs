@@ -1,3 +1,4 @@
+import {raceOverview} from "./race-index.mjs";
 import {searchText,isOfficial,captureScheduleDocument,saveSchedule} from "./source.mjs";
 import {captureEntriesDocument,saveEntries} from "./entries.mjs";
 import {captureOddsDocument,saveOdds} from "./odds.mjs";
@@ -29,3 +30,5 @@ $("resultOn").addEventListener("click",()=>run(async()=>{
 $("resultOff").addEventListener("click",()=>run(async()=>showResult(await send({type:"result-enable",enabled:false}))));
 send({type:"result-status"}).then(showResult).catch(e=>{$("resultStatus").textContent=e.message});
 chrome.storage.onChanged.addListener((changes,area)=>{if(area==="local"&&(changes["uma-result-autosave"]||changes["uma-result-autosave-info"]))send({type:"result-status"}).then(showResult).catch(console.error)});
+
+$("raceOverview").addEventListener("click",()=>run(async()=>{const summary=raceOverview(await chrome.storage.local.get(null));$("status").textContent="蓄積レース "+summary.races.length+"件／異常レコード "+summary.issues.length+"件（入力候補・予測未実装）";$("output").textContent=JSON.stringify(summary,null,2)}));
