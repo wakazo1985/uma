@@ -45,7 +45,7 @@ try{
   await new Promise(resolve=>setTimeout(resolve,200));
  }
  assert.equal(current?.count,2,"Timed out waiting for two persisted observations: "+JSON.stringify(current));
- const evidence=await monitor.evaluate(async firstKey=>{const s=(await chrome.runtime.sendMessage({type:'odds-status'})).value;const all=await chrome.storage.local.get(null);const selected=await chrome.storage.local.get([firstKey,s.lastKey]);return {state:s,keys:Object.keys(all),odds:Object.values(all).filter(x=>x.singles?.length).map(x=>x.singles[0].winOdds),selected:Object.values(selected).map(x=>({id:x.captureId,odds:x.singles[0].winOdds,observedAt:x.observedAt}))}},started.value.lastKey);
+ const evidence=await monitor.evaluate(async firstKey=>{const s=(await chrome.runtime.sendMessage({type:'odds-status'})).value;const {raceStorage}=await import(chrome.runtime.getURL('race-storage.mjs'));const all=await raceStorage.get(null);const selected=await raceStorage.get([firstKey,s.lastKey]);return {state:s,keys:Object.keys(all),odds:Object.values(all).filter(x=>x.singles?.length).map(x=>x.singles[0].winOdds),selected:Object.values(selected).map(x=>({id:x.captureId,odds:x.singles[0].winOdds,observedAt:x.observedAt}))}},started.value.lastKey);
  console.log('REFRESH EVIDENCE',JSON.stringify({requests,...evidence}));
  assert.notEqual(started.value.lastKey,evidence.state.lastKey);
  assert.equal(evidence.selected.length,2);
