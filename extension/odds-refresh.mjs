@@ -26,20 +26,26 @@ export function createUpdater(api,now=Date.now){
   if(x.result.url!==url)throw Error("参照先変更");
   const r=parseOdds(x.result);
   if(!r.singles.some(v=>v.winOdds!==null||v.placeLow!==null)&&!r.triples.length)throw Error("発表済みオッズがありません");
-  return r;
+  return {record:r,documentId:x.documentId||null};
  }
  async function store(r){
-  const key=["odds",r.date,r.venue,r.race,r.observedAt].join(":");
-  await local.set({[key]:r});return key;
+  // Timestamp alone is not a unique ID; never overwrite an earlier observation.
+  const captureId=crypto.randomUUID();
+  const key=["odds",r.date,r.venue,r.race,r.observedAt,captureId].join(":");
+  const value={...r,captureId};
+  await local.set({[key]:value});
+  const saved=(await local.get(key))[key];
+  if(JSON.stringify(saved)!==JSON.stringify(value))throw Error("保存データの読み戻し不一致");
+  return key;
  }
  async function start({tabId,url,interval,duration}){
   if(!Number.isInteger(tabId)||!eligibleUrl(url)||!INTERVALS.includes(interval)||!DURATIONS.includes(duration))throw Error("対象ページまたは更新設定が不正です");
-  const r=await capture(tabId,url);
+  const {record:r,documentId}=await capture(tabId,url);
   const today=new Date(now()+9*3600000).toISOString().slice(0,10);
   if(r.date!==today)throw Error("当日のオッズページだけ更新できます");
-  await store(r);
+  const lastKey=await store(r);
   await api.alarms.clear(ALARM);
-  const s={active:true,tabId,url,identity:identity(r),interval,expires:Math.min(now()+duration*60000,Date.parse(today+"T23:59:59+09:00")),pending:false,lastObserved:r.observedAt,count:1,reason:""};
+  const s={active:true,tabId,url,identity:identity(r),interval,expires:Math.min(now()+duration*60000,Date.parse(today+"T23:59:59+09:00")),pending:false,documentId,lastKey,lastObserved:r.observedAt,count:1,reason:""};
   await put(s);
   try{await api.alarms.create(ALARM,{periodInMinutes:interval});}
   catch(e){await stop("アラーム設定失敗");throw e}
@@ -63,10 +69,12 @@ export function createUpdater(api,now=Date.now){
   if(change.status!=="complete"||!s.pending)return;
   if(now()>=s.expires)return stop("設定時間終了");
   try{
-   const r=await capture(tabId,s.url);
+   const {record:r,documentId}=await capture(tabId,s.url);
+   // An old load-complete event must not be counted as a fresh observation.
+   if(s.documentId&&documentId===s.documentId)return;
    if(identity(r)!==s.identity)return stop("レースまたは券種が変化しました");
-   await store(r);
-   await put({...s,pending:false,lastObserved:r.observedAt,count:s.count+1,reason:""});
+   const lastKey=await store(r);
+   await put({...s,pending:false,documentId,lastKey,lastObserved:r.observedAt,count:s.count+1,reason:""});
   }catch(e){return stop("読取失敗: "+e.message)}
  }
  return {start:x=>serial(()=>start(x)),stop:r=>serial(()=>stop(r)),tick:()=>serial(tick),updated:(...a)=>serial(()=>updated(...a)),removed:id=>serial(async()=>{const s=await get();if(s?.tabId===id)return stop("対象タブ終了")}),status:()=>serial(get)};
