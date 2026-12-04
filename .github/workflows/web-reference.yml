@@ -49,6 +49,8 @@ jobs:
           node tests/data-quality.test.mjs
           node --check extension/market-baseline.mjs
           node tests/market-baseline.test.mjs
+          node --check extension/past-performance.mjs
+          node tests/past-performance.test.mjs
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
