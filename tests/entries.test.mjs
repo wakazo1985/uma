@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {parseEntries,saveEntries} from "../extension/entries.mjs";
+import {parseEntries,saveEntries,parseCurrentHorseFields} from "../extension/entries.mjs";
 const row={frame:"枠2黒",number:"1",horse:"テスト馬A",horseInfo:"テスト馬A",jockey:"テスト騎手",jockeyInfo:"牡4/鹿 57.0 kg",previous:["前走テスト"]};
 const sample={url:"https://www.jra.go.jp/JRADB/accessD.html?CNAME=synthetic",observedAt:"2026-12-04T03:00:00Z",heading:"出馬表2026年12月5日（土曜）5回中山1日 11レース",tables:[[row,{...row,number:"2",horse:"テスト馬B",jockeyInfo:"牝3/栗 55.0 kg",horseInfo:"取消"}]]};
 const result=parseEntries(sample);
@@ -12,3 +12,20 @@ assert.throws(()=>parseEntries({...sample,url:"https://example.com/JRADB/accessD
 assert.throws(()=>parseEntries({...sample,heading:"出馬表2026年2月30日 5回中山1日 11レース"}));
 const store={};const out=await saveEntries(sample,{set:async x=>Object.assign(store,x)});assert.deepEqual(store[out.key],result);
 console.log("Race-card unit tests passed (synthetic)");
+
+const first=parseCurrentHorseFields("テスト馬A","テスト馬A11.9(6番人気) 518kg(初出走) テスト馬主");
+assert.deepEqual(first,{currentWeight:518,weightChange:null,weightNote:"初出走",winOdds:11.9,popularity:6});
+const normal=parseCurrentHorseFields("テスト馬B","テスト馬B 179.8(11番人気) 418kg(-2) テスト馬主");
+assert.deepEqual(normal,{currentWeight:418,weightChange:-2,weightNote:null,winOdds:179.8,popularity:11});
+assert.equal(parseCurrentHorseFields("馬","馬 未発売 480kg(+4)").weightChange,4);
+assert.equal(parseCurrentHorseFields("馬","馬 2.5(1番人気)").currentWeight,null);
+assert.equal(parseCurrentHorseFields("馬","馬 取消").winOdds,null);
+assert.equal(parseCurrentHorseFields("馬","馬 馬主 過去走 480kg").currentWeight,null);
+assert.equal(parseCurrentHorseFields("馬","馬 １．５（１番人気） ４８０ｋｇ（０）").weightChange,0);
+assert.equal(parseCurrentHorseFields("馬","馬 0.5(1番人気) 999kg(+2)").winOdds,null);
+const published=parseEntries({...sample,tables:[[{...row,horseInfo:"テスト馬A 11.9(6番人気) 518kg(初出走)"}]]});
+assert.equal(published.entries[0].currentWeight,518);
+assert.equal(published.entries[0].winOdds,11.9);
+assert.deepEqual(published.missing,[]);
+assert.equal(published.oddsTiming,"observed_page_not_guaranteed_live");
+console.log("Current horse weight and published odds tests passed");
