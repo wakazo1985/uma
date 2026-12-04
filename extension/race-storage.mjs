@@ -143,6 +143,7 @@ export function createRaceStorage(legacy=chrome.storage.local,factory=indexedDB,
   }
   async function line(text){
    if(!text.trim())return;
+   if(text.length>16*1024*1024)throw Error("1レコードのサイズ上限を超えています");
    const r=JSON.parse(text);
    if(!header){if(r.schema!=="uma-racing-jsonl-v2")throw Error("JSONLヘッダー異常");header=true;return}
    if(ended)throw Error("終了行の後にデータがあります");
