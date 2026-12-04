@@ -1,8 +1,9 @@
+import {validateWeather} from "./weather-observations.mjs";
 import {isTrackPage} from "./track-conditions.mjs";
 import {equalStoredValue} from "./odds-refresh.mjs";
 import {buildRaceIndex} from "./race-index.mjs";
 const NAME="uma-racing", STORE="records", META="meta", STAGE="restore-staging";
-const isRaceKey=k=>typeof k==="string"&&/^(schedule|entries|odds|result|result-index|track):/.test(k);
+const isRaceKey=k=>typeof k==="string"&&/^(schedule|entries|odds|result|result-index|track|weather):/.test(k);
 function checkTrack(r){
  const d=new Date(r.date+"T00:00:00Z"),t=Date.parse(r.observedAt);
  if(!isTrackPage(r.source)||!Number.isFinite(t)||!Number.isFinite(+d)||d.toISOString().slice(0,10)!==r.date||!["札幌","函館","福島","新潟","東京","中山","中京","京都","阪神","小倉"].includes(r.venue)||!["previous_day","race_day"].includes(r.dayType))throw Error("馬場データの出典・識別子異常");
@@ -98,7 +99,7 @@ export function createRaceStorage(legacy=chrome.storage.local,factory=indexedDB,
   if(backup?.schema!=="uma-racing-v1"||!backup.data||typeof backup.data!=="object"||Array.isArray(backup.data))throw Error("バックアップ形式異常");
   const entries=Object.entries(backup.data);
   if(entries.some(([k,v])=>!isRaceKey(k)||!v||typeof v!=="object"||Array.isArray(v)))throw Error("バックアップ対象外データ");
-  for(const [k,v] of entries)if(k.startsWith("track:"))checkTrack(v);
+  for(const [k,v] of entries)if(k.startsWith("track:"))checkTrack(v);else if(k.startsWith("weather:"))validateWeather(v);
   const checked=buildRaceIndex(backup.data);
   if(checked.issues.length)throw Error("バックアップ内のデータ異常: "+checked.issues[0].key);
   for(const [k,v] of entries.filter(([k])=>k.startsWith("result-index:"))){
@@ -165,6 +166,7 @@ export function createRaceStorage(legacy=chrome.storage.local,factory=indexedDB,
    if(key.startsWith("result-index:")){
     if(!Number.isInteger(value.versions)||value.versions<1||![value.latestKey,value.preferredKey].every(k=>typeof k==="string"&&k.startsWith("result:")))throw Error("結果インデックス異常");
    }else if(key.startsWith("track:"))checkTrack(value);
+   else if(key.startsWith("weather:"))validateWeather(value);
    else if(buildRaceIndex({[key]:value}).issues.length)throw Error("バックアップ内のデータ異常: "+key);
    batch.push({key,value});n++;
    if(batch.length>=128)await flush();
