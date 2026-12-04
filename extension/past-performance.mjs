@@ -1,7 +1,8 @@
+import {goingFeatures} from "./going-features.mjs";
 import {mechanicsFeatures} from "./race-mechanics.mjs";
 import {buildRaceIndex,predictionInputs} from "./race-index.mjs";
 // JRA public race-card field definitions: https://www.jra.go.jp/JRADB/mikata/index.html
-export const FEATURE_VERSION="past-performance-v2";
+export const FEATURE_VERSION="past-performance-v3";
 const norm=s=>String(s??"").normalize("NFKC").replace(/\s+/g," ").trim();
 const venues="札幌|函館|福島|新潟|東京|中山|中京|京都|阪神|小倉";
 const dateOk=s=>{const d=new Date(s+"T00:00:00Z");return Number.isFinite(+d)&&d.toISOString().slice(0,10)===s};
@@ -39,7 +40,7 @@ export function horseFeatures(entry,record){
  const percentile=r=>r.field>1?(r.field-r.rank)/(r.field-1):null;
  const latest=unique[0],days=latest?(Date.parse(record.date)-Date.parse(latest.date))/86400000:null;
  const f={previousCount:unique.length,unparsedCount:parsed.filter(r=>r.status!=="empty"&&r.status!=="parsed").length,duplicateDateCount:valid.length-unique.length,daysSincePrevious:days,meanFinishPercentile:mean(unique.map(percentile).filter(x=>x!==null)),previousWinRate:mean(unique.map(r=>Number(r.rank===1))),previousTop3Rate:mean(unique.map(r=>Number(r.rank<=3))),matchedCourseCount:matched.length,matchedMeanFinishPercentile:mean(matched.map(percentile).filter(x=>x!==null)),matchedMeanSpeed:mean(matched.map(r=>r.distance/r.seconds)),matchedMeanLast3f:mean(matched.map(r=>r.last3f).filter(x=>x!==null)),sameVenueCount:unique.filter(r=>r.venue===record.venue).length,age:entry.age??null,bodyWeight:entry.currentWeight??null,weightChange:entry.weightChange??null,assignedWeight:entry.assignedWeight??null};
- return {horse:entry.number,features:{...f,mechanics:mechanicsFeatures(entry,unique,course)},history:unique};
+ return {horse:entry.number,features:{...f,mechanics:mechanicsFeatures(entry,unique,course),conditions:goingFeatures(unique,course,record.going)},history:unique};
 }
 
 export function featureOverview(data,asOf=new Date().toISOString()){
