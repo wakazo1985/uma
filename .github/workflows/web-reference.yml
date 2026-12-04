@@ -30,6 +30,8 @@ jobs:
           node tests/source.test.mjs
           node --check extension/entries.mjs
           node tests/entries.test.mjs
+          node --check extension/odds.mjs
+          node tests/odds.test.mjs
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
