@@ -1,14 +1,15 @@
 {
   "manifest_version": 3,
   "name": "UMA 公式情報参照",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "JRA公式の開催情報を検索・参照する開発版",
   "permissions": [
     "search",
     "activeTab",
     "scripting",
     "storage",
-    "alarms"
+    "alarms",
+    "unlimitedStorage"
   ],
   "action": {
     "default_popup": "popup.html"
