@@ -1,0 +1,45 @@
+name: Stage 01 archive inspection
+on:
+  push:
+    paths: ['.github/workflows/stage01-archive.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify and inspect the research archive without publishing data
+        run: |
+          python - <<'PY'
+          import csv, hashlib, io, json, urllib.request, zipfile
+          from pathlib import PurePosixPath
+          with urllib.request.urlopen('https://zenodo.org/api/records/24487902',timeout=30) as r:
+              meta=json.load(r)
+          assert meta['metadata']['license']['id'].lower()=='cc-by-4.0'
+          f=next(f for f in meta['files'] if f['key'].endswith('.zip'))
+          assert 0<f['size']<=50_000_000
+          with urllib.request.urlopen(f['links']['self'],timeout=60) as r:
+              data=r.read(f['size']+1)
+          assert len(data)==f['size']
+          algo,expected=f['checksum'].split(':',1)
+          assert hashlib.new(algo,data).hexdigest()==expected
+          print('ARCHIVE BYTES',len(data),'SHA256',hashlib.sha256(data).hexdigest())
+          with zipfile.ZipFile(io.BytesIO(data)) as z:
+              tables=[i for i in z.infolist() if '/data/csv/' in '/'+i.filename and i.filename.endswith('.csv') and i.file_size<=100_000_000]
+              assert tables
+              assert sum(i.file_size for i in tables)<=250_000_000
+              for i in tables:
+                  with z.open(i) as binary:
+                      reader=csv.DictReader(io.TextIOWrapper(binary,encoding='utf-8-sig',newline=''))
+                      count=0
+                      for row in reader:
+                          count+=1
+                          vals=[str(v or '') for v in row.values()]
+                          if any('ジャパンカップ' in v for v in vals) and any('2025' in v for v in vals):
+                              print('2025 Japan Cup race row candidate:',json.dumps(row,ensure_ascii=False)[:1600])
+                      print('TABLE',PurePosixPath(i.filename).name,'ROWS',count,'COLUMNS',reader.fieldnames)
+                      assert count>0
+          print('Archive and CSV readability verified; full factual comparison and upstream rights not yet established.')
+          PY
