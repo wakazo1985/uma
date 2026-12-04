@@ -1,7 +1,8 @@
+import {raceStorage} from "./race-storage.mjs";
 import {createUpdater,ALARM} from "./odds-refresh.mjs";
 import {createResultArchive} from "./result-archive.mjs";
 import {parseResults} from "./results.mjs";
-const u=createUpdater(chrome), results=createResultArchive(chrome);
+const u=createUpdater(chrome,Date.now,raceStorage), results=createResultArchive(chrome,raceStorage);
 chrome.alarms.onAlarm.addListener(a=>{if(a.name===ALARM)void u.tick().catch(console.error)});
 chrome.tabs.onUpdated.addListener((...a)=>{void u.updated(...a).catch(console.error);void results.visit(...a).catch(console.error)});
 chrome.tabs.onRemoved.addListener(id=>{void u.removed(id).catch(console.error)});
