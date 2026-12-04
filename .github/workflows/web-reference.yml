@@ -45,6 +45,8 @@ jobs:
           node tests/race-index.test.mjs
           node --check extension/race-storage.mjs
           node --check extension/backup.mjs
+          node --check extension/data-quality.mjs
+          node tests/data-quality.test.mjs
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
