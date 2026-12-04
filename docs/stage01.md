@@ -55,3 +55,7 @@ Lo & Bacon-Shone (1992), A comparison between two models for predicting ordering
 - .github/workflows/stage01-archive.yml / run 47249298790: ZIP取得、公開元チェックサム照合、CSV件数・列検査を登録。記録時点で実行中。
 - JRA照合用原典: https://www.jra.go.jp/JRADB/accessS.html?CNAME=pw01sde1005202505081220251130%2F86 （2025年11月30日ジャパンカップの確定結果）。公開ページの内容を閲覧確認したが、候補CSVとのレコード単位照合は未完了。
 - 公開元ライセンス表記と上流権利確認は区別する。最新出馬表、馬の状態、オッズの継続取得方式は未確定。自動収集は有効化しない。工程01未完了。
+
+### ZIP実取得結果
+run 47249298790 / job 144760589997: success。33,831,131バイト、公開元チェックサム一致、SHA256 4b9a86395e9d587c834c3130cecd8b7863515ddf811a47e968caa462112f55c2。実CSVを全行読取：races 3,216、race_entries 33,409、horses 8,209、pedigree 8,202、pedigree_tree 504,074。研究用の過去重賞データに限定。第三者データは公開リポジトリに保存していない。
+公式結果との比較 workflow: .github/workflows/stage01-compare.yml / run 47249466393。記録時点では実行中。最新情報の取得方式・上流の権利の確認は残件。工程01未完了。
