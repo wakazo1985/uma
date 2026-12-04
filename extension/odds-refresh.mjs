@@ -8,6 +8,15 @@ export function eligibleUrl(value){
  return u.pathname==="/JRADB/accessO.html"&&Boolean(u.searchParams.get("CNAME"));
 }
 export function identity(r){return [r.date,r.venue,r.race,r.singles.length?"single":"triple"].join(":")}
+// Compare JSON values recursively. Storage may reorder object properties.
+export function equalStoredValue(a,b){
+ if(a===b)return true;
+ if(a===null||b===null||typeof a!=="object"||typeof b!=="object")return false;
+ if(Array.isArray(a)!==Array.isArray(b))return false;
+ if(Array.isArray(a))return a.length===b.length&&a.every((v,i)=>equalStoredValue(v,b[i]));
+ const keys=Object.keys(a);
+ return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&equalStoredValue(a[k],b[k]));
+}
 export function createUpdater(api,now=Date.now){
  const session=api.storage.session, local=api.storage.local;
  const get=async()=>(await session.get(STATE))[STATE]||null;
@@ -35,7 +44,11 @@ export function createUpdater(api,now=Date.now){
   const value={...r,captureId};
   await local.set({[key]:value});
   const saved=(await local.get(key))[key];
-  if(JSON.stringify(saved)!==JSON.stringify(value))throw Error("保存データの読み戻し不一致");
+  if(!equalStoredValue(saved,value)){
+   // Diagnostic only; keep failed writes from advancing the successful count.
+   console.error("ODDS_STORAGE_MISMATCH",JSON.stringify({key,expected:value,actual:saved??null}));
+   throw Error("保存データの読み戻し不一致");
+  }
   return key;
  }
  async function start({tabId,url,interval,duration}){
