@@ -32,3 +32,19 @@ Lo & Bacon-Shone (1992), A comparison between two models for predicting ordering
 - OSSの採用バージョン・依存関係・ライセンスの確定
 - 研究モデルの仕様・参照実装の追加確認
 工程01は未完了。工程02へは進めない。
+
+## 追加検証（工程01継続）
+- JRA公式FAQ https://www.jra.go.jp/faq/pop02/1_6.html : 1986年以降の結果掲載を確認。
+- JRA現行利用条件 https://jra.jp/use/ : 映像等の著作権・二次利用の記載を確認。全数値データの継続自動取得について明示的な許諾は確認できず。文化庁 https://www.bunka.go.jp/seisaku/bunka_gyosei/kibankyoka/faq/index.html の情報解析に関する説明も確認したが、契約・権利・アクセス条件を一律に解決するものではない。個人用ローカル保存と第三者への再配布を区別する。
+- Kaggleのデータについて第三者サイトはCC BY 4.0と報告しているが、元のデータページ/APIを取得できず直接確認未了。採用・実CSVの収集は保留。
+- TensorFlow.js 4.22.0、Dexie 4.4.7を検証用固定版候補とする。公式リリース https://github.com/tensorflow/tfjs/releases および https://github.com/dexie/Dexie.js/releases 。npmライセンス・配布物整合性メタデータ検査用workflowを登録。依存関係全体の監査・Chrome動作検証は別途必要。
+- 気象庁JSON https://www.jma.go.jp/bosai/forecast/data/forecast/400000.json の1回取得とスキーマ検査を同workflowに登録。定期取得は設定しない。
+### 物理・生理研究
+- https://doi.org/10.1371/journal.pone.0235024 : 速度、エネルギーと疲労を含むモデル。
+- https://pubmed.ncbi.nlm.nih.gov/22399784/ : ペース配分と空気抵抗。
+- https://pubmed.ncbi.nlm.nih.gov/22678967/ : 勾配と速度。
+- https://pmc.ncbi.nlm.nih.gov/articles/PMC11306589/ : 運動強度と代謝。
+- https://pubmed.ncbi.nlm.nih.gov/41151162/ : 日本の競走馬の歩幅に関する要因。
+観測可能なラップ・走破タイム・距離・馬場・馬体重等を分析候補とする。酸素摂取量・個別の疲労・走行軌跡など未取得項目を実測値として生成しない。論文の再現・効果の検証は工程04。
+### 判定
+研究資料の追加調査完了。競馬データ利用条件、競馬実ファイル取得・照合、依存の実動作は未完了。工程01を完了扱いにしない。
