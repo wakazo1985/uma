@@ -1,4 +1,4 @@
-const terms={schedule:"開催日程 競馬番組",entries:"出馬表",condition:"調教後の馬体重",odds:"オッズ",results:"レース結果"};
+const terms={schedule:"開催日程 競馬番組",entries:"出馬表",condition:"調教後の馬体重",track:"馬場情報 含水率 クッション値",odds:"オッズ",results:"レース結果"};
 const venues=["札幌","函館","福島","新潟","東京","中山","中京","京都","阪神","小倉"];
 const norm=s=>String(s??"").normalize("NFKC").replace(/\s+/g," ").trim();
 export function isOfficial(url){try{const u=new URL(url);return u.protocol==="https:"&&["www.jra.go.jp","jra.go.jp","www.jra.jp","jra.jp"].includes(u.hostname)&&!u.username&&!u.password&&!u.port}catch{return false}}
