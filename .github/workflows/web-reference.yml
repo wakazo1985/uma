@@ -1,0 +1,29 @@
+name: Web reference prototype checks
+on:
+  push:
+    paths: ['extension/**','tests/source.test.mjs','.github/workflows/web-reference.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate manifest and local entry points
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          const m=JSON.parse(fs.readFileSync('extension/manifest.json'));
+          assert.equal(m.manifest_version,3);
+          assert.deepEqual(m.permissions,['search','activeTab','scripting','storage']);
+          assert(!m.host_permissions);
+          assert(fs.existsSync('extension/'+m.action.default_popup));
+          for(const f of ['source.mjs','popup.mjs','popup.css'])assert(fs.existsSync('extension/'+f));
+          JS
+          node --check extension/popup.mjs
+          node --check extension/source.mjs
+      - name: Run parser and date tests
+        run: node tests/source.test.mjs
