@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {parseEntries,saveEntries} from "../extension/entries.mjs";
+const row={frame:"枠2黒",number:"1",horse:"テスト馬A",horseInfo:"テスト馬A",jockey:"テスト騎手",jockeyInfo:"牡4/鹿 57.0 kg",previous:["前走テスト"]};
+const sample={url:"https://www.jra.go.jp/JRADB/accessD.html?CNAME=synthetic",observedAt:"2026-12-04T03:00:00Z",heading:"出馬表2026年12月5日（土曜）5回中山1日 11レース",tables:[[row,{...row,number:"2",horse:"テスト馬B",jockeyInfo:"牝3/栗 55.0 kg",horseInfo:"取消"}]]};
+const result=parseEntries(sample);
+assert.equal(result.date,"2026-12-05");assert.equal(result.venue,"中山");assert.equal(result.race,11);assert.equal(result.entries.length,2);
+assert.equal(result.entries[0].frame,2);assert.equal(result.entries[0].assignedWeight,57);assert.equal(result.entries[1].withdrawn,true);
+assert.equal(result.entries[0].currentWeight,null);assert.equal(result.entries[0].winOdds,null);
+assert.throws(()=>parseEntries({...sample,tables:[[row,row]]}));
+assert.throws(()=>parseEntries({...sample,tables:[[{...row,number:"3"}]]}));
+assert.throws(()=>parseEntries({...sample,url:"https://example.com/JRADB/accessD.html"}));
+assert.throws(()=>parseEntries({...sample,heading:"出馬表2026年2月30日 5回中山1日 11レース"}));
+const store={};const out=await saveEntries(sample,{set:async x=>Object.assign(store,x)});assert.deepEqual(store[out.key],result);
+console.log("Race-card unit tests passed (synthetic)");
