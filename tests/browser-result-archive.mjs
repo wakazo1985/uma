@@ -23,7 +23,7 @@ try{
  await page.reload();await poll(s=>s.last?.duplicate===true);
  yen=1200;await page.reload();
  const revised=await poll(s=>s.last?.ok&&!s.last.duplicate&&s.last.key!==first.last.key);
- const evidence=await monitor.evaluate(async()=>{const all=await chrome.storage.local.get(null);return {index:all["result-index:2026-11-07:東京:4"],values:Object.entries(all).filter(([k])=>k.startsWith("result:")).map(([k,v])=>({key:k,yen:v.payouts[0].yen}))}});
+ const evidence=await monitor.evaluate(async()=>{const {raceStorage}=await import(chrome.runtime.getURL('race-storage.mjs'));const all=await raceStorage.get(null);return {index:all["result-index:2026-11-07:東京:4"],values:Object.entries(all).filter(([k])=>k.startsWith("result:")).map(([k,v])=>({key:k,yen:v.payouts[0].yen}))}});
  assert.equal(requests,3);assert.equal(evidence.index.versions,2);assert.equal(evidence.index.latestKey,revised.last.key);assert.deepEqual(evidence.values.map(v=>v.yen).sort((a,b)=>a-b),[1000,1200]);
  assert.equal((await send({type:'result-enable',enabled:false})).enabled,false);
  console.log('RESULT_ARCHIVE_EVIDENCE',JSON.stringify({requests,...evidence}));
