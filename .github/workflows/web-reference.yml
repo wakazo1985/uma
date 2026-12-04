@@ -18,8 +18,10 @@ jobs:
           import fs from 'node:fs';
           const m=JSON.parse(fs.readFileSync('extension/manifest.json'));
           assert.equal(m.manifest_version,3);
-          assert.deepEqual(m.permissions,['search','activeTab','scripting','storage']);
+          assert.deepEqual(m.permissions,['search','activeTab','scripting','storage','alarms']);
           assert(!m.host_permissions);
+          assert.equal(m.background.service_worker,'background.mjs');
+          assert.equal(m.optional_host_permissions.length,4);
           assert(fs.existsSync('extension/'+m.action.default_popup));
           for(const f of ['source.mjs','popup.mjs','popup.css'])assert(fs.existsSync('extension/'+f));
           JS
@@ -32,6 +34,9 @@ jobs:
           node tests/entries.test.mjs
           node --check extension/odds.mjs
           node tests/odds.test.mjs
+          node --check extension/background.mjs
+          node --check extension/odds-refresh.mjs
+          node tests/odds-refresh.test.mjs
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
@@ -42,4 +47,6 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.58.2
           npx playwright install --with-deps chromium
       - name: Exercise unpacked extension in Chromium
-        run: node tests/browser-reference.mjs
+        run: |
+          node tests/browser-reference.mjs
+          node tests/browser-odds-refresh.mjs
