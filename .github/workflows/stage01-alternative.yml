@@ -26,30 +26,68 @@ jobs:
           print('RACE COLUMNS',sorted(cols),flush=True)
           assert {'rid','date','name','horses','distance'} <= cols
           years=collections.defaultdict(collections.Counter)
+          central_years=collections.defaultdict(collections.Counter)
+          failures=collections.Counter()
+          samples=set()
           def positive_int(v):
               try:
                   n=int(v)
                   return n if n>0 and float(v)==n else None
               except (ValueError,TypeError,OverflowError):
                   return None
-          for rid,dt,name,distance,raw in con.execute('select rid,date,name,distance,horses from race'):
-              y=str(rid)[:4]
-              if not re.fullmatch(r'(19|20)\d\d',y): y='unknown'
-              c=years[y]; c['races']+=1
-              if not raw:
-                  c['missing']+=1; continue
+          def is_entry(h):
+              return isinstance(h,list) and len(h)>=11 and not isinstance(h[0],(list,dict)) and not isinstance(h[1],(list,dict))
+          def decode_rows(raw):
+              data=json.loads(raw)
+              # Accept documented wrapped rows and direct arrays only after checking their shape.
+              if isinstance(data,list) and len(data)==1 and isinstance(data[0],list) and data[0] and all(is_entry(h) for h in data[0]):
+                  return data[0],'wrapped'
+              if isinstance(data,list) and data and all(is_entry(h) for h in data):
+                  return data,'direct'
+              raise ValueError('unsupported entry structure')
+          a=['horseid',1,1,1,55,460,0,100,34,0,'jockeyid']
+          b=['horseid2',2,2,2,55,450,0,101,35,0,'jockeyid2']
+          assert decode_rows(json.dumps([a,b]))==([a,b],'direct')
+          assert decode_rows(json.dumps([[a,b]]))==([a,b],'wrapped')
+          for bad in ('[]','[[]]','{}','null','[1,2]'):
               try:
-                  data=json.loads(raw)
-                  # Published db.py unwraps the first element.
-                  rows=data[0]
-                  if not isinstance(rows,list) or not rows: raise ValueError('empty rows')
-                  if not all(isinstance(h,list) and len(h)>=11 for h in rows): raise ValueError('entry shape')
-                  c['entries']+=len(rows)
+                  decode_rows(bad)
+              except ValueError:
+                  pass
+              else:
+                  raise AssertionError('Invalid structure accepted')
+          for rid,dt,name,distance,raw in con.execute('select rid,date,name,distance,horses from race'):
+              rid=str(rid)
+              y=rid[:4]
+              if not re.fullmatch(r'(19|20)\d\d',y): y='unknown'
+              counters=[years[y]]
+              if len(rid)==12 and rid[4:6] in {f'{i:02}' for i in range(1,11)}:
+                  counters.append(central_years[y])
+              for c in counters: c['races']+=1
+              if not raw:
+                  for c in counters: c['missing']+=1
+                  continue
+              try:
+                  rows,shape=decode_rows(raw)
+                  if shape not in samples:
+                      print('OBSERVED SHAPE',shape,'race ID',rid,'row count',len(rows),'first row types',[type(v).__name__ for v in rows[0]],flush=True)
+                      samples.add(shape)
                   ranks=[positive_int(h[1]) for h in rows]
-                  if all(ranks.count(i)==1 for i in (1,2,3)): c['unique_top3']+=1
-                  else: c['non_unique_or_missing_top3']+=1
-              except (ValueError,TypeError,IndexError,KeyError):
-                  c['invalid_or_empty']+=1
+                  for c in counters:
+                      c['entries']+=len(rows)
+                      c['decoded_races']+=1
+                      c[shape]+=1
+                      if all(ranks.count(i)==1 for i in (1,2,3)): c['unique_top3']+=1
+                      else: c['non_unique_or_missing_top3']+=1
+              except (ValueError,TypeError,IndexError,KeyError) as e:
+                  for c in counters: c['invalid_or_empty']+=1
+                  error=type(e).__name__+': '+str(e)[:160]
+                  failures[error]+=1
+                  if failures[error]<=2 and len(failures)<=8:
+                      print('PARSE FAILURE SAMPLE',rid,error,'storage type',type(raw).__name__,'prefix',repr(raw[:400]),flush=True)
+          print('ERROR BREAKDOWN',failures.most_common(10),flush=True)
+          for y,c in sorted(central_years.items()):
+              print('CENTRAL ID CANDIDATES',y,dict(c),flush=True)
           total=collections.Counter()
           for y,c in sorted(years.items()):
               print('COVERAGE',y,dict(c),flush=True)
@@ -57,6 +95,7 @@ jobs:
           print('TOTAL',dict(total),flush=True)
           assert total['races']>0 and total['unique_top3']>0
           assert years['2025']['unique_top3']>0, 'No valid 2025 results'
+          assert central_years['2025']['unique_top3']>0, 'No valid 2025 central-ID results'
           print('Audit executed; not proof of completeness, upstream rights, official result agreement or live data availability.')
           PY
       - name: Remove temporary data
