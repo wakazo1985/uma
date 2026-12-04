@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import {auditDataset} from "../extension/data-quality.mjs";
+const base={date:"2026-12-05",venue:"中山",race:11,source:"https://www.jra.go.jp/keiba/",observedAt:"2026-12-05T05:00:00Z"};
+const entries=[1,2,3].map(n=>({number:n,horse:"馬"+n,currentWeight:480,assignedWeight:57,withdrawn:false}));
+const data={"schedule:a":{...base,races:[{...base,time:"15:30"}]},"entries:a":{...base,entries},"odds:a":{...base,singles:[{horse:1,winOdds:2,placeLow:1.1,placeHigh:1.5}],triples:[{order:[1,2,3],odds:8}]}};
+const asOf="2026-12-05T05:55:00Z";
+const a=auditDataset(data,asOf).races[0];
+assert.equal(a.status,"incomplete");assert.equal(a.tripleExpected,6);assert.equal(a.tripleObserved,1);
+assert.equal(a.issues.filter(x=>x.code==="win_odds_missing").length,2);
+const b=auditDataset({...data,"entries:a":{...base,entries:[{...entries[0],currentWeight:999},entries[1],entries[2]]}},asOf).races[0];assert.equal(b.status,"blocked");assert(b.issues.some(x=>x.code==="weight_invalid"));
+const c=auditDataset({...data,"odds:a":{...data["odds:a"],singles:[{horse:1,winOdds:0.5,placeLow:2,placeHigh:1}]}},asOf).races[0];assert(c.issues.some(x=>x.code==="win_odds_invalid"));assert(c.issues.some(x=>x.code==="place_odds_invalid"));
+const result={...base,observedAt:"2026-12-05T07:00:00Z",entries:[{horse:1,name:"違う馬"}]};
+const later=auditDataset({...data,"result:a":result},"2026-12-05T08:00:00Z").races[0];
+assert(later.retrospective.some(x=>x.code==="result_identity_mismatch"));assert.deepEqual(later.issues,a.issues);
+assert.equal(auditDataset({...data,"result:a":result},asOf).races[0].retrospective.length,0);
+assert.equal(a.eligible,false);
+console.log("Data quality checks: missing fields, invalid weight/odds, partial combinations and isolated retrospective audit passed");
