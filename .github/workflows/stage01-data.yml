@@ -1,0 +1,50 @@
+name: Stage 01 historical data evidence
+on:
+  push:
+    paths: ['.github/workflows/stage01-data.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  historical-sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify dataset registry and SQLite header
+        run: |
+          python - <<'PY'
+          import urllib.request, json, struct
+          base='https://huggingface.co'
+          def request(url, limit, headers=None):
+              with urllib.request.urlopen(urllib.request.Request(url, headers=headers or {}), timeout=30) as response:
+                  return response.read(limit), response.status
+          raw,_=request(base+'/api/datasets/KBlueLeaf/jp-racing-horse', 2_000_000)
+          meta=json.loads(raw)
+          assert meta.get('cardData',{}).get('license')=='apache-2.0', 'license label mismatch'
+          sha=meta['sha']
+          assert any(f['rfilename']=='all_races_1990-2025.db' for f in meta['siblings'])
+          print('Registry license label: Apache-2.0; revision:',sha)
+          raw,status=request(base+'/datasets/KBlueLeaf/jp-racing-horse/resolve/'+sha+'/all_races_1990-2025.db', 100, {'Range':'bytes=0-99'})
+          assert raw[:16]==b'SQLite format 3\x00' and len(raw)==100
+          size=struct.unpack('>H',raw[16:18])[0] or 65536
+          assert size in (512,1024,2048,4096,8192,16384,32768,65536)
+          print('Real SQLite header verified; HTTP status:',status,'page size:',size)
+          print('Header only; no race rows checked; provenance not established. No data uploaded.')
+          PY
+  registry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check Zenodo publisher metadata
+        run: |
+          python - <<'PY'
+          import urllib.request,json
+          with urllib.request.urlopen('https://zenodo.org/api/records/24487902',timeout=30) as r:
+              d=json.load(r)
+          print('Title:',d['metadata']['title'])
+          print('License:',d['metadata'].get('license'))
+          print('Files:',[(f['key'],f['size']) for f in d.get('files',[])])
+          assert 'JRA Graded Races' in d['metadata']['title']
+          assert d['metadata']['license']['id'].lower()=='cc-by-4.0'
+          print('Publisher metadata only; archive and upstream rights not verified.')
+          PY
