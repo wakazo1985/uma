@@ -21,7 +21,7 @@ export function parsePastRace(raw,targetDate,observedAt){
  const observation=Date.parse(observedAt);
  if(!dateOk(date)||!dateOk(targetDate)||!Number.isFinite(observation)||date>=targetDate||date>=new Date(observation+9*3600000).toISOString().slice(0,10))return {status:"invalid_date"};
  const rest=s.slice(d[0].length);
- const m=rest.match(/^(.+?)\s*(\d{1,2})着\s*(\d{1,2})頭\s*(\d{1,2})番\s*(\d{1,2})番人気\s+(.+?)\s+(\d{2}(?:\.\d)?)\s*kg\s+(\d{3,4})(芝|ダート|ダ)\s+(\d+):([0-5]\d\.\d)\s+(稍重|不良|良|重)(?:\s+(\d{2,3})\s+(?=\d{3}\s*kg))?(?:\s+(\d{3})\s*kg)?(.*)$/i);
+ const m=rest.match(/^(.+?)\s*(\d{1,2})着\s*(\d{1,2})頭\s*(\d{1,2})番\s*(\d{1,2})番人気\s+(.+?)\s+(\d{2}(?:\.\d)?)\s*kg\s+(\d{3,4})(芝|ダート|ダ)\s+(\d+):([0-5]\d\.\d)\s+(稍重|不良|良|重)(?:\s+(\d{2,3})(?=\s+\d{3}\s*kg))?(?:\s+(\d{3})\s*kg)?(.*)$/i);
  if(!m)return {status:"unsupported"};
  const rank=+m[2],field=+m[3],number=+m[4],popularity=+m[5],distance=+m[8],seconds=+m[10]*60+Number(m[11]);
  if(field<1||field>18||[rank,number,popularity].some(n=>n<1||n>field)||!bounded(distance,800,5000)||!bounded(seconds,30,500))return {status:"invalid_value"};
