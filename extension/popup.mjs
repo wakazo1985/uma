@@ -63,3 +63,5 @@ $("baselineCheck").addEventListener("click",()=>run(async()=>{const report=basel
 $("featureCheck").addEventListener("click",()=>run(async()=>{const report=featureOverview(await raceStorage.get(null));$("status").textContent="過去成績の数値化：対象 "+report.races.filter(r=>r.status==="research_features").length+"件／学習・精度検証前";$("output").textContent=JSON.stringify(report,null,2)}));
 
 $("weatherCapture").addEventListener("click",()=>run(async()=>{const granted=await chrome.permissions.request({origins:["https://www.jma.go.jp/*"]});if(!granted)throw Error("気象庁へのアクセス許可が必要です");const r=await fetchWeather($("weatherVenue").value,$("stationId").value.trim());const key=["weather",r.date,r.venue,r.stationId,r.observedAt,crypto.randomUUID()].join(":");await raceStorage.set({[key]:r});$("status").textContent=r.stationName+"の観測値を保存（観測所の代理値）";$("output").textContent=JSON.stringify(r,null,2)}));
+
+$("learningOpen").addEventListener("click",()=>run(async()=>{await chrome.tabs.create({url:chrome.runtime.getURL("learning.html")})}));
