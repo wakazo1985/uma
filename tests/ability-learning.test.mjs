@@ -11,3 +11,15 @@ const delayed=rows.map(r=>r.id==="0"?{...r,labelAt:1e9}:r);assert.equal(splitChr
 assert.throws(()=>splitChronological(rows.slice(0,10)));
 assert.equal(trainingExamples({}).rows.length,0);
 console.log("Covariate PL: numerical gradient, chronological holdout, delayed-label purge, loss reduction and missing features passed; synthetic data");
+
+const base={date:"2026-12-05",venue:"中山",race:11,observedAt:"2026-12-05T04:00:00Z",source:"https://www.jra.go.jp/JRADB/accessD.html?CNAME=fixture"};
+const entries=[1,2,3].map(number=>({number,horse:"馬"+number,withdrawn:false,age:4,assignedWeight:57,currentWeight:480,previous:[]}));
+const data={"schedule:one":{...base,races:[{...base,time:"15:30"}]},"entries:one":{...base,entries},"result:one":{...base,source:"https://www.jra.go.jp/JRADB/accessS.html?CNAME=fixture",observedAt:"2026-12-05T07:00:00Z",status:"observed_result",entries:entries.map(e=>({horse:e.number,name:e.horse,rank:4-e.number}))}};
+const asOf="2026-12-05T08:00:00Z";
+const valid=trainingExamples(data,asOf);assert.equal(valid.rows.length,1);assert.deepEqual(valid.rows[0].top3,[3,2,1]);assert.equal(valid.rows[0].horses[0].x.length,FEATURES.length);
+assert.equal(trainingExamples(data,"2026-12-05T06:00:00Z").rows.length,0);
+const delayedCard={...data,"entries:one":{...data["entries:one"],observedAt:"2026-12-05T06:15:00Z"}};
+assert.equal(trainingExamples(delayedCard,asOf).rows.length,0);
+const wrongName={...data,"result:one":{...data["result:one"],entries:data["result:one"].entries.map((e,i)=>i===0?{...e,name:"別馬"}:e)}};
+assert.equal(trainingExamples(wrongName,asOf).rows.length,0);
+console.log("Teacher data: pre-deadline card and post-start result identity checks passed");
