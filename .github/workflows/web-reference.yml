@@ -1,7 +1,7 @@
 name: Web reference prototype checks
 on:
   push:
-    paths: ['extension/**','tests/source.test.mjs','.github/workflows/web-reference.yml']
+    paths: ['extension/**','tests/**','.github/workflows/web-reference.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Validate manifest and local entry points
         run: |
           node --input-type=module <<'JS'
@@ -27,3 +27,14 @@ jobs:
           node --check extension/source.mjs
       - name: Run parser and date tests
         run: node tests/source.test.mjs
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install pinned test dependency only
+        run: |
+          npm install --no-save --no-package-lock playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Exercise unpacked extension in Chromium
+        run: node tests/browser-reference.mjs
