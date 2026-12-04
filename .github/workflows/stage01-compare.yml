@@ -31,6 +31,11 @@ jobs:
                       return list(csv.DictReader(io.TextIOWrapper(f,encoding='utf-8-sig',newline='')))
               races=rows('races.csv')
               entries=rows('race_entries.csv')
+          from collections import Counter
+          print('RACE YEAR COUNTS:',dict(sorted(Counter(r['year'] for r in races).items())))
+          print('DATE SAMPLES:',[repr(r['date']) for r in races[:12]])
+          print('2025 DATE SAMPLES:',[repr(r['date']) for r in races if str(r['year'])=='2025'][-12:])
+          print('JAPAN CUP CANDIDATES:',[(r['race_id'],r['year'],r['date'],r['race_name'],r['distance']) for r in races if 'ジャパンカップ' in r['race_name'] or 'japan cup' in r['race_name'].casefold() or 'japancup' in r['race_name'].casefold() or 'JC'==r['race_name']][-30:])
           def norm(v):
               return re.sub(r'[^\w]','',unicodedata.normalize('NFKC',str(v or '')).lower())
           def date_match(s):
