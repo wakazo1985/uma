@@ -66,6 +66,8 @@ jobs:
           node tests/ability-learning.test.mjs
           node --check extension/model-history.mjs
           node tests/model-history.test.mjs
+          node --check extension/learned-distribution.mjs
+          node tests/learned-distribution.test.mjs
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
