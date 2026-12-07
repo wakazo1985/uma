@@ -122,3 +122,9 @@ run 47250856588 / job 144765894463: failure。対象レースID、日付、競�
 - https://keiba-win-net.com/about/data はKaggleのCC BY 4.0表示・netkeiba由来と報告している二次情報。Kaggle元API https://www.kaggle.com/api/v1/datasets/view/takamotoki/jra-horse-racing-dataset はWeb参照不能。上流の権利は未確認、採用保留。
 - https://github.com/yuhevita-wq/keiba は既に検査済みkeibamar CSVを元にしており、独立した新規データ源ではない。READMEも第三者権利未確認と記載。追加の大量取得は実施しない。
 - 工程01判定は未完了。過去の確定結果の公式照合候補を追加したが、無料・継続・自動・全レースの取得条件と発走前情報の実取得、OSS依存関係確認が残る。工程07へ移行しない。
+
+## 公式年度別一覧検証（2026-12-07）
+- 公式2025年一覧 https://www.jra.go.jp/datafile/seiseki/report/2025.html を全10場確認。公開日別PDF件数は札幌14、函館12、福島20、新潟24、東京45、中山42、中京33、京都39、阪神39、小倉20、計288。件数は公式一覧の開催回・開催日から集計したもので、全PDF本文を取得した数ではない。
+- src/official-catalogue.mjs と tests/stage01-catalogue.test.mjs を追加。表示済み公式一覧からURL抽出する関数、年度・競馬場・開催回・開催日・重複・中抜け・件数の検査。テストは観察した開催日数を元にした合成URLであり、実DOM・全URLの実在確認は未完了。
+- https://www.jra.go.jp/datafile/seiseki/report/2025/2025-5tokyo8.pdf はWeb閲覧で8ページ、1ページ目画像とテキストの列結合・同タイム表記・改行を確認。作業環境のcurl直接取得はDNSエラー6（ホスト名解決不可）。PDFバイトの取得・自動抽出は未実施。アクセス制限回避や再配布なし。
+- 工程01は未完了。実PDF抽出と無料継続取得の条件は未解決。
