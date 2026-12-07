@@ -1,3 +1,5 @@
+import {distributionOverview} from "./learned-distribution.mjs";
+import {listModels} from "./model-history.mjs";
 import {fetchWeather} from "./weather-observations.mjs";
 import {isTrackPage,captureTrackDocument,saveTrack} from "./track-conditions.mjs";
 import {featureOverview} from "./past-performance.mjs";
@@ -65,3 +67,5 @@ $("featureCheck").addEventListener("click",()=>run(async()=>{const report=featur
 $("weatherCapture").addEventListener("click",()=>run(async()=>{const granted=await chrome.permissions.request({origins:["https://www.jma.go.jp/*"]});if(!granted)throw Error("気象庁へのアクセス許可が必要です");const r=await fetchWeather($("weatherVenue").value,$("stationId").value.trim());const key=["weather",r.date,r.venue,r.stationId,r.observedAt,crypto.randomUUID()].join(":");await raceStorage.set({[key]:r});$("status").textContent=r.stationName+"の観測値を保存（観測所の代理値）";$("output").textContent=JSON.stringify(r,null,2)}));
 
 $("learningOpen").addEventListener("click",()=>run(async()=>{await chrome.tabs.create({url:chrome.runtime.getURL("learning.html")})}));
+
+$("distributionCheck").addEventListener("click",()=>run(async()=>{const [archive,models]=await Promise.all([raceStorage.get(null),listModels(chrome.storage.local)]);const report=distributionOverview(archive,models);$("status").textContent="学習モデルの計算可能レース "+report.races.filter(r=>r.learned.status==="research_only").length+"件／市場基準 "+report.races.filter(r=>r.market.status==="research_only").length+"件（研究用・未校正）";$("output").textContent=JSON.stringify(report,null,2)}));
