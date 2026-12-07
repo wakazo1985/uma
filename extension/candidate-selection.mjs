@@ -46,6 +46,7 @@ export function candidateReport(race,asOf,history){
 export function candidatesOverview(data,history,asOf=new Date().toISOString()){
  const idx=buildRaceIndex(data);
  const today=new Date(Date.parse(asOf)+9*3600000).toISOString().slice(0,10);
- const limit=new Date(Date.parse(today+"T00:00:00Z")+14*86400000).toISOString().slice(0,10);
+ const start=new Date(today+"T00:00:00Z"),weekday=(start.getUTCDay()+6)%7;
+ const limit=new Date(+start+(14-weekday)*86400000).toISOString().slice(0,10);
  return {asOf,policy:POLICY,issues:idx.issues,races:idx.races.filter(r=>r.date>=today&&r.date<limit).map(r=>candidateReport(r,asOf,history))};
 }
