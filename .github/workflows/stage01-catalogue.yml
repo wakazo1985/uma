@@ -1,7 +1,7 @@
 name: Stage 01 catalogue coverage
 on:
   push:
-    paths: ['src/official-catalogue.mjs','tests/stage01-catalogue.test.mjs','.github/workflows/stage01-catalogue.yml']
+    paths: ['src/official-catalogue.mjs','tests/stage01-catalogue.test.mjs','src/official-pdf-text.mjs','tests/stage01-pdf-text.test.mjs','.github/workflows/stage01-catalogue.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,4 +11,6 @@ jobs:
     timeout-minutes: 2
     steps:
       - uses: actions/checkout@v5
-      - run: node tests/stage01-catalogue.test.mjs
+      - run: |
+          node tests/stage01-catalogue.test.mjs
+          node tests/stage01-pdf-text.test.mjs
