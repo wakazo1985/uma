@@ -64,6 +64,8 @@ jobs:
           node --check extension/learning.mjs
           node --check extension/learning-worker.mjs
           node tests/ability-learning.test.mjs
+          node --check extension/model-history.mjs
+          node tests/model-history.test.mjs
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
