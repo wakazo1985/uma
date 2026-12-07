@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {auditCatalogue,VENUES,EXPECTED_2025} from "../src/official-catalogue.mjs";
+const source="https://www.jra.go.jp/datafile/seiseki/report/2025.html";
+const counts={sapporo:[8,6],hakodate:[12],fukushima:[6,8,6],niigata:[8,8,4,4],tokyo:[8,12,6,11,8],nakayama:[9,8,8,9,8],chukyo:[9,6,8,4,6],kyoto:[8,12,11,8],hanshin:[8,8,6,9,8],kokura:[12,8]};
+const links=Object.entries(counts).flatMap(([v,meetings])=>meetings.flatMap((n,i)=>Array.from({length:n},(_,j)=>({url:"https://www.jra.go.jp/datafile/seiseki/report/2025/2025-"+(i+1)+v+(j+1)+".pdf",label:"第"+(j+1)+"日（PDF）"}))));
+const snapshot={source,heading:"年度別全成績 2025年",links};
+const report=auditCatalogue(snapshot);
+assert.equal(report.count,288);assert.deepEqual(report.counts,EXPECTED_2025);assert.equal(report.issues.length,0);
+assert.equal(auditCatalogue({...snapshot,links:links.slice(1)}).coverage,"unverified");
+assert(auditCatalogue({...snapshot,links:[...links,links[0]]}).issues.some(i=>i.reason==="duplicate"));
+assert(auditCatalogue({...snapshot,links:[...links,{...links[0],url:links[0].url.replace("www.jra.go.jp","example.com")}]}).issues.some(i=>i.reason==="unexpected_pdf"));
+assert.throws(()=>auditCatalogue({...snapshot,heading:"年度別全成績 2024年"}));
+console.log("Official catalogue checks passed: synthetic URL fixture, reference counts transcribed from official 2025 index, no live download");
