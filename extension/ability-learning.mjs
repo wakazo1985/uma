@@ -86,6 +86,9 @@ export function trainModel(rows,{iterations=100,lambda=.05}={}){
  }
  return {version:VERSION,features:FEATURES,stats,beta,lambda,steps,initialLoss:initial,finalLoss:cur.loss,trainCount:rows.length};
 }
+export function modelScores(row,model){
+ return design(row,model.stats).map(h=>({horse:h.horse,score:dot(h.x,model.beta)}));
+}
 export function evaluateModel(rows,model){
  const ds=rows.map(r=>({...r,horses:design(r,model.stats)}));
  const nll=lossGradient(ds,model.beta).loss,uniform=lossGradient(ds,model.beta.map(()=>0)).loss;
