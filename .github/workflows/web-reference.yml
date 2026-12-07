@@ -82,3 +82,4 @@ jobs:
           node tests/browser-result-archive.mjs
           node tests/browser-race-storage.mjs
           node tests/browser-large-backup.mjs
+          node tests/browser-learning.mjs
