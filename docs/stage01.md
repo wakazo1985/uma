@@ -112,3 +112,13 @@ run 47250856588 / job 144765894463: failure。対象レースID、日付、競�
 - 2026-12-05、12-13のJRA公式日別番組HTMLを閲覧確認。番組は予定であり、通常木曜16時頃発表の出馬表で最新情報確認が必要。12-05中山11Rの出馬表も閲覧確認。
 - src/race-clock.mjs（93c3ce5b11d6111168dfa55ec9abd40a43ef422c）にJST日付・週境界・発走30分前期限・未確定状態の共通処理を実装。取得元に依存しない準備コードとして登録。
 - .github/workflows/stage01-schedule.yml（4ebef3592eacc7cc20d0ee214a567beae59efae4）で時計処理と公開番組2ページの単発参照検証を追加。定期取得や競馬データの正式採用は未実施。工程01の利用条件は未解決。
+
+
+## 工程01再検証（2026-12-07）
+- JRA年度別成績PDFの公式一覧 https://www.jra.go.jp/datafile/seiseki/report/2025.html とFAQ https://www.jra.go.jp/faq/pop02/1_6.html を再確認。成績表PDFは過去10年分、通常開催翌日掲載。確定結果の取得候補であり、発走前の出馬表や時系列オッズとは別。
+- 公式PDF https://www.jra.go.jp/datafile/seiseki/report/2025/2025-5tokyo8.pdf の1ページ目の画像と、2025-11-30 東京1R・2RのJRA公式結果HTMLを個別確認。1R 16頭、2R 13頭、合計29頭。着順順に並ぶ馬番・馬体重・走破秒の87個の数値と2件の発走時刻を照合。1RのPDF見出し09:30は欄外訂正09:31とHTML09:31が一致。PDFの同タイム記号・丸数字・文字化け・列結合があり、単純テキスト抽出だけでは不十分。
+- tests/stage01-official-samples.mjs に数値事実のみを記録し、手動転記したPDF値・HTML値の比較を7アサーション実行、全合格（commit 8132b6d9b50af0e9aaa9e3c45f9958f507938fe4）。実サイトDOM/PDF自動抽出テストではなく、2競走の原典照合の記録。全件取得、過去の発走前時点情報、実データ学習の成功を示すものではない。
+- https://www.jra.go.jp/use/ の映像等の二次利用条項を再確認。数値事実と著作物・創作的データベースを区別。文化庁 https://www.bunka.go.jp/seisaku/chosakuken/hokaisei/h30_hokaisei/ の情報解析規定も確認したが、継続自動取得を一律に許諾する根拠ではない。公式PDFの公開閲覧・少数の数値照合は可能。継続大量取得の条件は未確認。
+- https://keiba-win-net.com/about/data はKaggleのCC BY 4.0表示・netkeiba由来と報告している二次情報。Kaggle元API https://www.kaggle.com/api/v1/datasets/view/takamotoki/jra-horse-racing-dataset はWeb参照不能。上流の権利は未確認、採用保留。
+- https://github.com/yuhevita-wq/keiba は既に検査済みkeibamar CSVを元にしており、独立した新規データ源ではない。READMEも第三者権利未確認と記載。追加の大量取得は実施しない。
+- 工程01判定は未完了。過去の確定結果の公式照合候補を追加したが、無料・継続・自動・全レースの取得条件と発走前情報の実取得、OSS依存関係確認が残る。工程07へ移行しない。
