@@ -1,3 +1,4 @@
+import {candidatesOverview} from "./candidate-selection.mjs";
 import {distributionOverview} from "./learned-distribution.mjs";
 import {listModels} from "./model-history.mjs";
 import {fetchWeather} from "./weather-observations.mjs";
@@ -69,3 +70,5 @@ $("weatherCapture").addEventListener("click",()=>run(async()=>{const granted=awa
 $("learningOpen").addEventListener("click",()=>run(async()=>{await chrome.tabs.create({url:chrome.runtime.getURL("learning.html")})}));
 
 $("distributionCheck").addEventListener("click",()=>run(async()=>{const [archive,models]=await Promise.all([raceStorage.get(null),listModels(chrome.storage.local)]);const report=distributionOverview(archive,models);$("status").textContent="学習モデルの計算可能レース "+report.races.filter(r=>r.learned.status==="research_only").length+"件／市場基準 "+report.races.filter(r=>r.market.status==="research_only").length+"件（研究用・未校正）";$("output").textContent=JSON.stringify(report,null,2)}));
+
+$("candidateCheck").addEventListener("click",()=>run(async()=>{const [archive,models]=await Promise.all([raceStorage.get(null),listModels(chrome.storage.local)]);const report=candidatesOverview(archive,models);const available=report.races.filter(r=>r.status==="research_only");$("status").textContent="研究候補 "+available.length+"レース／3候補取得 "+available.filter(r=>r.selected.length===3).length+"件（未校正・的中保証なし）";$("output").textContent=JSON.stringify(report,null,2)}));
