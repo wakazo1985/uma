@@ -68,6 +68,8 @@ jobs:
           node tests/model-history.test.mjs
           node --check extension/learned-distribution.mjs
           node tests/learned-distribution.test.mjs
+          node --check extension/candidate-selection.mjs
+          node tests/candidate-selection.test.mjs
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
