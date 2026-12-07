@@ -1,0 +1,30 @@
+name: Stage 01 official PDF single-file verification
+on:
+  push:
+    paths: ['.github/workflows/stage01-pdf-binary.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pdf:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check PDF extraction tools
+        run: |
+          command -v pdftotext
+          command -v pdfinfo
+          pdftotext -v
+      - name: Retrieve one public reference PDF
+        run: |
+          set -eu
+          curl --fail --show-error --silent --max-time 35 --connect-timeout 10 --max-filesize 25000000 --proto '=https' -o "$RUNNER_TEMP/reference.pdf" 'https://www.jra.go.jp/datafile/seiseki/report/2025/2025-5tokyo8.pdf'
+          test "$(head -c 5 "$RUNNER_TEMP/reference.pdf")" = '%PDF-'
+          sha256sum "$RUNNER_TEMP/reference.pdf"
+          pdfinfo "$RUNNER_TEMP/reference.pdf" | grep -E '^(Pages|File size):'
+      - name: Extract actual PDF and verify
+        run: |
+          pdftotext -raw -enc UTF-8 "$RUNNER_TEMP/reference.pdf" "$RUNNER_TEMP/reference.txt"
+          test -s "$RUNNER_TEMP/reference.txt"
+          node tests/stage01-pdf-binary.mjs "$RUNNER_TEMP/reference.txt"
